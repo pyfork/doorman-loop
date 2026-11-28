@@ -22,19 +22,19 @@ STUB
 chmod +x "$work/bin/gh"
 
 runtime_record() { # runtime_record <dir> <body>: main's runtime.txt as the API serves it
-  printf '{"content":"%s"}' "$(printf '%b' "$2" | base64 | tr -d '\n')" > "$1/contents_docs-public_guard-data_runtime.txt.json"
+  printf '{"content":"%s"}' "$(printf '%b' "$2" | base64 | tr -d '\n')" > "$1/contents_.github_guard-data_runtime.txt.json"
 }
 
 saved_copy() { # saved_copy <dir>: expected-protection.json on main = the live rules
   printf '{"content":"%s"}' "$(jq -S '[.[] | {type, parameters}] | sort_by(.type)' "$1/rules_branches_main.json" | base64 | tr -d '\n')" \
-    > "$1/contents_docs-public_guard-data_expected-protection.json.json"
+    > "$1/contents_.github_guard-data_expected-protection.json.json"
 }
 
 good() { # writes a correct install into $1
   d="$1"; mkdir -p "$d"
   for f in .github/workflows/slice-review.yml .github/workflows/test-lock.yml .github/workflows/daily-sweep.yml \
            .github/workflows/main-tripwire.yml .github/scripts/test-lock.sh .github/scripts/daily-sweep.sh \
-           .github/scripts/runtime-check.sh .github/scripts/review-rounds.sh .github/scripts/text-only.sh docs-public/guard-data/expected-protection.json; do
+           .github/scripts/runtime-check.sh .github/scripts/review-rounds.sh .github/scripts/text-only.sh .github/guard-data/expected-protection.json; do
     echo '{}' > "$d/contents_$(printf '%s' "$f" | tr '/' '_').json"; done
   printf '{"content":"%s"}' "$(printf '* @owner\n' | base64)" > "$d/contents_.github_CODEOWNERS.json"
   runtime_record "$d" 'RUNNER=ubuntu-22.04\nOS=ubuntu 22.04\nRUNTIME=python 3.10\nINSTALL=scripts/install.sh\n'
@@ -86,22 +86,22 @@ slip T8 "main only" \
 slip T9 "CODEOWNERS" \
   "rm contents_.github_CODEOWNERS.json"
 # guard-builder-Opus5.5-agent, 2026-10-25: the runtime record
-slip T10 "no docs-public/guard-data/runtime.txt on main" \
-  "rm contents_docs-public_guard-data_runtime.txt.json"
+slip T10 "no .github/guard-data/runtime.txt on main" \
+  "rm contents_.github_guard-data_runtime.txt.json"
 slip T11 "moving label" \
   "runtime_record . 'RUNNER=ubuntu-latest\\nOS=ubuntu 24.04\\nRUNTIME=python 3.12\\nINSTALL=x\\n'"
 
 # kit-keeper-Opus5.5-agent, 2026-10-27: the risk map (none is OK)
 slip T12 "risk map line 2" \
-  "printf '{\"content\":\"%s\"}' \"\$(printf 'DATA migrations/**\\nSECRET app/**\\n' | base64 | tr -d '\\n')\" > contents_docs-public_guard-data_risk-map.txt.json"
+  "printf '{\"content\":\"%s\"}' \"\$(printf 'DATA migrations/**\\nSECRET app/**\\n' | base64 | tr -d '\\n')\" > contents_.github_guard-data_risk-map.txt.json"
 
 # guard-builder-Opus5.5-agent, 2026-10-28: 0 approvals, auto-merge,
 # CODEOWNERS line for line with the risk map
 map_and_owners() { # map_and_owners <map body> <CODEOWNERS body>
-  printf '{"content":"%s"}' "$(printf '%b' "$1" | base64 | tr -d '\n')" > contents_docs-public_guard-data_risk-map.txt.json
+  printf '{"content":"%s"}' "$(printf '%b' "$1" | base64 | tr -d '\n')" > contents_.github_guard-data_risk-map.txt.json
   printf '{"content":"%s"}' "$(printf '%b' "$2" | base64 | tr -d '\n')" > contents_.github_CODEOWNERS.json
 }
-d="$work/t1b"; good "$d"; ( cd "$d" && map_and_owners '# map\nSHARED  .github/**\nDATA app/pay/**\n' '# owners\n/.github/** @owner\n/app/pay/** @owner\n' )
+d="$work/t1b"; good "$d"; ( cd "$d" && map_and_owners '# map\nSHARED  .github/**\nDATA app/pay/**\n' '# owners\n/.github/** @owner\n/app/pay/** @owner\n/.github/guard-data/locks/\n/.github/guard-data/retro-log.md\n' )
 if run "$d"; then echo "PASS T1b map and matching CODEOWNERS: all OK"; else echo "FAIL T1b map and matching CODEOWNERS"; cat "$work/out"; fails=1; fi
 slip T13 "pull request with 0 approvals" \
   "sed -i.bak 's/\"required_approving_review_count\":0/\"required_approving_review_count\":1/' rules_branches_main.json"
@@ -117,6 +117,14 @@ slip T18 "CODEOWNERS can't read" \
   "map_and_owners 'DATA app/[ab]/**\n' '/app/[ab]/** @owner\n'"
 # kit-reviewer-Opus5.5-agent, 2026-11-01; senior-lead-Opus5.5-agent, 2026-11-03: last-push
 # approval on holds every agent-pushed PR, routine ones too, so turning it on is the slip
+# kit-keeper-Opus5.5-agent, 2026-11-29: locks and the retro log have no owner,
+# after the map's lines; anything else, or neither, is a slip
+slip T26 "match the risk map line for line" \
+  "map_and_owners 'SHARED .github/**\n' '/.github/** @owner\n'"
+slip T27 "match the risk map line for line" \
+  "map_and_owners 'SHARED .github/**\n' '/.github/** @owner\n/.github/guard-data/locks/\n/.github/guard-data/retro-log.md\n/app/\n'"
+slip T28 "match the risk map line for line" \
+  "map_and_owners 'SHARED .github/**\n' '/.github/guard-data/locks/\n/.github/guard-data/retro-log.md\n/.github/** @owner\n'"
 slip T19 "approval of the most recent reviewable push" \
   "sed -i.bak 's/\"require_last_push_approval\":false/\"require_last_push_approval\":true/' rules_branches_main.json"
 slip T20 "Dismiss stale pull request approvals" \

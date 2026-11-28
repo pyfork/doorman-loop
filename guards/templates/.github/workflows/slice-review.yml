@@ -49,12 +49,12 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             .github/scripts
-            docs-public/guard-data
+            .github/guard-data
 
       - name: Read the runtime record
         id: record
         run: |
-          bash .github/scripts/runtime-check.sh record docs-public/guard-data/runtime.txt > record.txt || { cat record.txt; exit 1; }
+          bash .github/scripts/runtime-check.sh record .github/guard-data/runtime.txt > record.txt || { cat record.txt; exit 1; }
           cat record.txt
           cat record.txt >> "$GITHUB_OUTPUT"
 
@@ -99,7 +99,7 @@ jobs:
           persist-credentials: false
 
       # kit-keeper-Opus5.5-agent, 2026-11-07: a PR whose every
-      # file is brief.md or under docs-public/ (guard-data/ excepted) changes
+      # file is brief.md or under docs/adr/ or docs/architecture/ changes
       # no code, so the tools, the checker and every run below are skipped
       # and results.txt says so. main's script decides; any doubt says CODE
       - name: Text-only PR?
@@ -114,7 +114,7 @@ jobs:
       - name: Does the image already have the record's runtime?
         id: have
         run: |
-          if bash trusted/.github/scripts/runtime-check.sh machine trusted/docs-public/guard-data/runtime.txt; then
+          if bash trusted/.github/scripts/runtime-check.sh machine trusted/.github/guard-data/runtime.txt; then
             echo "setup=no" >> "$GITHUB_OUTPUT"
           else
             echo "setup=yes" >> "$GITHUB_OUTPUT"
@@ -141,7 +141,7 @@ jobs:
       # The line heads results.txt; a FAIL RUNTIME line turns the job red
       - name: Check the runtime against the record
         run: |
-          bash trusted/.github/scripts/runtime-check.sh machine trusted/docs-public/guard-data/runtime.txt > "$RUNNER_TEMP/runtime-line.txt" || true
+          bash trusted/.github/scripts/runtime-check.sh machine trusted/.github/guard-data/runtime.txt > "$RUNNER_TEMP/runtime-line.txt" || true
           cat "$RUNNER_TEMP/runtime-line.txt"
 
       # kit-keeper-Opus5.5-agent, 2026-10-28: the system programs
@@ -237,7 +237,7 @@ jobs:
             sudo chmod -R a+rX,go-w /srv/kit-before /srv/kit-new
             # A PR that changes files outside the plan paths is a one-PR
             # slice: its new checks must also pass on its own code
-            plan_paths='^(specs/|plans/|acceptance/|docs-public/guard-data/locks/|docs-public/retro-log\.md$|README-brief-amended\.md$)'
+            plan_paths='^(specs/|plans/|acceptance/|\.github/guard-data/locks/|\.github/guard-data/retro-log\.md$|README-brief-amended\.md$)'
             other="$(diff <(git -C trusted ls-files -s | awk '{print $2, $4}') <(git -C pr ls-files -s | awk '{print $2, $4}') \
               | grep -E '^[<>] ' | awk '{print $3}' | grep -vE "$plan_paths" | sort -u || true)"
             [ -z "$other" ] || touch "$RUNNER_TEMP/has-code"
@@ -350,7 +350,7 @@ jobs:
         if: steps.text.outputs.only == 'TEXT'
         run: |
           { cat "$RUNNER_TEMP/runtime-line.txt"; echo
-            echo "TEXT-ONLY PR: every changed file is brief.md or under docs-public/ (guard-data/ excepted)."
+            echo "TEXT-ONLY PR: every changed file is brief.md or under docs/adr/ or docs/architecture/."
             echo "No code changed, so the locked checks and the full test suite were not run."; } > results.txt
           cat results.txt
 
@@ -540,7 +540,7 @@ jobs:
             1. Feature spec: under specs/features/ (this folder is main).
             2. Approved plan: under plans/ (this folder is main). A one-PR
                slice adds its own slice to the plan in pr-head/plans/; the
-               risk map is docs-public/guard-data/risk-map.txt (main).
+               risk map is .github/guard-data/risk-map.txt (main).
             3. The PR: ${{ github.repository }} #${{ github.event.pull_request.number }}.
                Read it with `gh pr view ${{ github.event.pull_request.number }}`
                and the diff with `git -C pr-head diff origin/main...HEAD`.
@@ -558,7 +558,7 @@ jobs:
             says no checks ran, or says the test command is not configured,
             your verdict is BLOCKED.
             The one exception: a file whose line starts "TEXT-ONLY PR" means
-            main's script found only brief.md or docs-public/ text changed, so
+            main's script found only brief.md, docs/adr/ or docs/architecture/ text changed, so
             nothing ran on purpose. That is not BLOCKED; review the text.
 
             You have no permission to execute scripts or change files in this
@@ -614,7 +614,7 @@ jobs:
             1. Feature spec: under specs/features/ (this folder is main).
             2. Approved plan: under plans/ (this folder is main). A one-PR
                slice adds its own slice to the plan in pr-head/plans/; the
-               risk map is docs-public/guard-data/risk-map.txt (main).
+               risk map is .github/guard-data/risk-map.txt (main).
             3. The PR: ${{ github.repository }} #${{ github.event.pull_request.number }}.
                Read it with `gh pr view ${{ github.event.pull_request.number }}`
                and the diff with `git -C pr-head diff origin/main...HEAD`.
@@ -632,7 +632,7 @@ jobs:
             says no checks ran, or says the test command is not configured,
             your verdict is BLOCKED.
             The one exception: a file whose line starts "TEXT-ONLY PR" means
-            main's script found only brief.md or docs-public/ text changed, so
+            main's script found only brief.md, docs/adr/ or docs/architecture/ text changed, so
             nothing ran on purpose. That is not BLOCKED; review the text.
 
             You have no permission to execute scripts or change files in this

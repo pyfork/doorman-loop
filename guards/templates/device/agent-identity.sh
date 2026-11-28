@@ -4,7 +4,9 @@
 # so it runs in every agent session on the device and never for a human.
 # Agent commits carry the agent login set by the owner in
 # ~/.claude/agent-identity (one line: email = <address>), whatever the
-# repository, worktree or device git config says. Refused:
+# repository, worktree or device git config says. An owner line in the same
+# file, `owner <github-owner> = <address>`, gives repositories whose push
+# remote belongs to that owner that address instead. Refused:
 #   - identity overrides in the command: --author, -c user.*/author.*/committer.*,
 #     GIT_AUTHOR_* / GIT_COMMITTER_* / EMAIL= assignments;
 #   - git config writes to user.name / user.email (any scope);
@@ -99,26 +101,41 @@ for seg in segments:
 if not check_dirs:
     raise SystemExit(0)
 
-want = ""
+want, owners = "", {}
 try:
     for line in open(id_file):
         m = re.match(r"\s*email\s*=\s*(\S+)", line)
         if m:
             want = m.group(1).lower()
+        m = re.match(r"\s*owner\s+(\S+)\s*=\s*(\S+)", line)
+        if m:
+            owners[m.group(1).lower()] = m.group(2).lower()
 except OSError:
     pass
 if not want:
     out(f"Agent identity guard: {id_file} is missing or has no 'email = <address>' line, so agent commits are refused. The owner creates it.")
 
+def git(d, *a):
+    return subprocess.run(["git", "-C", d, *a], capture_output=True, text=True).stdout.strip()
+
+def owner_of(d):
+    # The branch's push remote, else origin; --push reads pushurl before url
+    b = git(d, "branch", "--show-current")
+    remote = (b and git(d, "config", f"branch.{b}.pushRemote")) or git(d, "config", "remote.pushDefault") \
+        or (b and git(d, "config", f"branch.{b}.remote")) or "origin"
+    m = re.search(r"github\.com[:/]+([^/]+)/", git(d, "remote", "get-url", "--push", remote))
+    return m.group(1).lower() if m else ""
+
+default = want
 for d in check_dirs:
     if not os.path.isdir(d):
         d = cwd
+    want = owners.get(owner_of(d), default)
     for var in ("GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT"):
-        r = subprocess.run(["git", "-C", d, "var", var], capture_output=True, text=True)
-        m = re.search(r"<([^>]*)>", r.stdout)
+        m = re.search(r"<([^>]*)>", git(d, "var", var))
         got = m.group(1).lower() if m else ""
         if got != want:
-            out(f"Agent identity guard: in {d} git would commit as <{got or 'unset'}>, not the agent login <{want}>. Remove the repository or worktree override (git config --unset user.email), or ask the owner to fix the device identity.")
+            out(f"Agent identity guard: in {d} git would commit as <{got or 'unset'}>, not the agent login <{want}> for this repository's push remote. Remove the repository or worktree override (git config --unset user.email), or ask the owner to fix the device identity or add an owner line to {id_file}.")
 PY
 }
 

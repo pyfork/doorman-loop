@@ -15,10 +15,10 @@ new_main() { # new_main [nomap]
   git init -q --bare -b main "$tmp/remote.git"
   git init -q -b main "$tmp/seed"; cd "$tmp/seed" || exit 1
   git config user.email t@example.com; git config user.name t
-  mkdir -p plans tests app docs-public/guard-data
+  mkdir -p plans tests app .github/guard-data
   echo p > plans/p.md; echo 'def test_a(): pass' > tests/test_a.py; echo h > tests/support.py
   echo c > app/count.py; echo m > migrations.txt; echo '# log' > CHANGELOG.md
-  [ "${1:-}" = nomap ] || printf 'DATA    migrations.txt\nSHARED  tests/test_money.py\n' > docs-public/guard-data/risk-map.txt
+  [ "${1:-}" = nomap ] || printf 'DATA    migrations.txt\nSHARED  tests/test_money.py\n' > .github/guard-data/risk-map.txt
   git add -A; git commit -qm base; git remote add origin "$tmp/remote.git"; git push -q origin main
   git clone -q "$tmp/remote.git" "$tmp/main"
   git clone -q "$tmp/remote.git" "$tmp/pr"; cd "$tmp/pr" || exit 1
@@ -41,7 +41,7 @@ new_main; echo p2 >> plans/p.md; commit; lane PLAN "L8 plan paths only: plan"
 new_main; echo p2 >> plans/p.md; echo c2 >> app/count.py; commit; lane OTHER "L9 a plan plus code (one-PR slice): other"
 new_main; mkdir -p scripts; echo 'exit 0' > scripts/test.sh; commit; lane OTHER "L10 the test runner script: not a chore"
 new_main; mkdir -p tests/unit; echo 'x' > tests/unit/conftest.py; commit; lane OTHER "L11 a new conftest.py: not a chore"
-new_main; mkdir -p .github; printf 'DATA    migrations.txt\nSHARED  .github/**\n' > docs-public/guard-data/risk-map.txt; git add -A; git commit -qm map; git push -q origin feat:main; git fetch -q; rm -rf "$tmp/main"; git clone -q "$tmp/remote.git" "$tmp/main"
+new_main; mkdir -p .github; printf 'DATA    migrations.txt\nSHARED  .github/**\n' > .github/guard-data/risk-map.txt; git add -A; git commit -qm map; git push -q origin feat:main; git fetch -q; rm -rf "$tmp/main"; git clone -q "$tmp/remote.git" "$tmp/main"
 echo w > .github/ci.yml; commit; lane OWNED "L12 guard files only (all mapped): owned"
 echo m2 >> migrations.txt; echo p2 >> plans/p.md; commit; lane OWNED "L13 mapped files plus a plan path: owned"
 echo c2 >> app/count.py; commit; lane OTHER "L14 mapped files plus product code: other"

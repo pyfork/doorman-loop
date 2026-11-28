@@ -31,16 +31,17 @@ files)
            .github/scripts/test-lock.sh .github/scripts/daily-sweep.sh \
            .github/scripts/runtime-check.sh .github/scripts/review-rounds.sh \
            .github/scripts/text-only.sh \
-           docs-public/guard-data/expected-protection.json; do
+           .github/guard-data/expected-protection.json; do
     if api "contents/$f?ref=main" > /dev/null; then ok "on main: $f"; else bad "missing on main: $f"; fi
   done ;;
 
 # guard-builder-Opus5.5-agent, 2026-10-28: CODEOWNERS follows the
-# risk map line for line. No map: the one line "* @owner"
+# risk map line for line, then the two no-owner lines a one-PR slice adds
+# to (locks, retro log; test-lock.sh holds them). No map: the one line "* @owner"
 codeowners)
   owner="$(repo_var GUARD_OWNER_LOGIN)"
   body="$(api "contents/.github/CODEOWNERS?ref=main" | jq -r '.content // empty' | base64 --decode 2>/dev/null || true)"
-  map="$(api "contents/docs-public/guard-data/risk-map.txt?ref=main" | jq -r '.content // empty' | base64 --decode 2>/dev/null || true)"
+  map="$(api "contents/.github/guard-data/risk-map.txt?ref=main" | jq -r '.content // empty' | base64 --decode 2>/dev/null || true)"
   have="$(printf '%s\n' "$body" | grep -vE '^[[:space:]]*(#|$)' | awk '{$1=$1; print}')"
   if [ -z "$body" ]; then bad "no .github/CODEOWNERS on main"
   elif [ -z "$owner" ]; then bad "GUARD_OWNER_LOGIN is unset: can't check CODEOWNERS"
@@ -49,6 +50,7 @@ codeowners)
       || bad "CODEOWNERS is not the one line '* @$owner', and there is no risk map on main"
   else
     want="$(printf '%s\n' "$map" | grep -vE '^[[:space:]]*(#|$)' | awk -v o="@$owner" '{print "/" $2 " " o}')"
+    want="$want"$'\n''/.github/guard-data/locks/'$'\n''/.github/guard-data/retro-log.md'
     badglob="$(printf '%s\n' "$map" | grep -vE '^[[:space:]]*(#|$)' | awk '{print $2}' | grep -E '^/|[^A-Za-z0-9._/*-]' || true)"
     if [ -n "$badglob" ]; then bad "risk map glob(s) CODEOWNERS can't read (leading /, or ! [ ] ? \\ space): $(printf '%s' "$badglob" | tr '\n' ' ')"
     elif [ "$have" = "$want" ]; then ok "CODEOWNERS: @$owner on the risk map's $(printf '%s\n' "$want" | wc -l | tr -d ' ') path(s), nothing else"
@@ -81,10 +83,10 @@ rules)
     || bad "repository: the squash default message must be 'Pull request title and description' (Settings, General, Pull Requests); otherwise text lands after the signature line"
   # the daily sweep compares the live rules with the saved copy; a copy that
   # already differs at install hides every later change
-  saved="$(api "contents/docs-public/guard-data/expected-protection.json?ref=main" | jq -r '.content // empty' | base64 -d 2>/dev/null | jq -S . 2>/dev/null)"
+  saved="$(api "contents/.github/guard-data/expected-protection.json?ref=main" | jq -r '.content // empty' | base64 -d 2>/dev/null | jq -S . 2>/dev/null)"
   livecopy="$(printf '%s' "$rules" | jq -S '[.[] | {type, parameters}] | sort_by(.type)')"
   [ -n "$saved" ] && [ "$saved" = "$livecopy" ] && ok "saved copy of the rules matches main" \
-    || bad "docs-public/guard-data/expected-protection.json on main does not match the live rules on main: update it in a PR the owner merges"
+    || bad ".github/guard-data/expected-protection.json on main does not match the live rules on main: update it in a PR the owner merges"
   printf '%s' "$rules" | jq -e 'any(.[]; .type == "required_status_checks" and .parameters.strict_required_status_checks_policy)' > /dev/null \
     && ok "rule on main: branches up to date" || bad "rule on main: 'require branches to be up to date' is off"
   for c in slice-review test-lock; do
@@ -132,8 +134,8 @@ secrets)
 # main, checked as locked-checks reads it
 runtime)
   rec="$(mktemp)"
-  if ! api "contents/docs-public/guard-data/runtime.txt?ref=main" | jq -r '.content // empty' | base64 --decode > "$rec" 2>/dev/null || [ ! -s "$rec" ]; then
-    bad "no docs-public/guard-data/runtime.txt on main: locked-checks won't run (README-GUARDS, 'Runtime record')"
+  if ! api "contents/.github/guard-data/runtime.txt?ref=main" | jq -r '.content // empty' | base64 --decode > "$rec" 2>/dev/null || [ ! -s "$rec" ]; then
+    bad "no .github/guard-data/runtime.txt on main: locked-checks won't run (README-GUARDS, 'Runtime record')"
   elif line="$(bash "$here/runtime-check.sh" record "$rec")"; then
     ok "runtime record: $(printf '%s\n' "$line" | sed -n 's/^lang=//p') $(printf '%s\n' "$line" | sed -n 's/^version=//p') on $(printf '%s\n' "$line" | sed -n 's/^runner=//p')"
   else
@@ -145,7 +147,7 @@ runtime)
 # as test-lock reads it. No map is valid: every slice is then risky
 risk-map)
   map="$(mktemp)"
-  if ! api "contents/docs-public/guard-data/risk-map.txt?ref=main" | jq -r '.content // empty' | base64 --decode > "$map" 2>/dev/null || [ ! -s "$map" ]; then
+  if ! api "contents/.github/guard-data/risk-map.txt?ref=main" | jq -r '.content // empty' | base64 --decode > "$map" 2>/dev/null || [ ! -s "$map" ]; then
     ok "risk map: none on main, so every slice is risky and has its own plan PR"
   else
     n=0; lines=0; badmap=0

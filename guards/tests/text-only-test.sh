@@ -13,8 +13,8 @@ new_main() {
   rm -rf "$tmp/main" "$tmp/pr"
   git init -q -b main "$tmp/main"; cd "$tmp/main" || exit 1
   git config user.email t@example.com; git config user.name t
-  mkdir -p app docs-public/guard-data .github/workflows
-  echo b > brief.md; echo r > docs-public/project-rules.md; echo m > docs-public/guard-data/risk-map.txt
+  mkdir -p app .github/guard-data .github/workflows
+  echo b > brief.md; mkdir -p docs/architecture; echo h > docs/architecture/how-we-build.md; echo r > .github/guard-data/project-rules.md; echo m > .github/guard-data/risk-map.txt
   echo c > app/main.py; echo w > .github/workflows/ci.yml
   git add -A; git commit -qm base
   git clone -q "$tmp/main" "$tmp/pr"; cd "$tmp/pr" || exit 1
@@ -27,20 +27,24 @@ want() { # want <TEXT|CODE> <name>
 }
 
 new_main; echo more >> brief.md; want TEXT "T1 brief.md only: text"
-new_main; echo more >> docs-public/project-rules.md; echo n > docs-public/new.md; want TEXT "T2 docs-public/ files: text"
-new_main; echo more >> brief.md; echo more >> docs-public/project-rules.md; want TEXT "T3 brief.md and docs-public/: text"
-new_main; echo more >> docs-public/guard-data/risk-map.txt; want CODE "T4 the risk map (guard-data): code"
-new_main; mkdir -p docs-public/guard-data/locks; echo l > docs-public/guard-data/locks/x.lock; want CODE "T5 a new lock under guard-data: code"
+new_main; echo more >> docs/architecture/how-we-build.md; echo n > docs/architecture/new.md; want TEXT "T2 docs/architecture/ files: text"
+new_main; echo more >> brief.md; echo more >> docs/architecture/how-we-build.md; want TEXT "T3 brief.md and docs/architecture/: text"
+new_main; echo more >> .github/guard-data/risk-map.txt; want CODE "T4 the risk map (guard-data): code"
+new_main; mkdir -p .github/guard-data/locks; echo l > .github/guard-data/locks/x.lock; want CODE "T5 a new lock under guard-data: code"
 new_main; echo more >> brief.md; echo c2 >> app/main.py; want CODE "T6 brief.md plus product code: code"
-new_main; git mv app/main.py docs-public/main.py; want CODE "T7 code moved into docs-public/: the old path counts, code"
+new_main; git mv app/main.py docs/architecture/main.py; want CODE "T7 code moved into docs/architecture/: the old path counts, code"
 new_main; echo w2 >> .github/workflows/ci.yml; want CODE "T8 a workflow: code"
 new_main; echo b > app/brief.md; want CODE "T9 brief.md in a subfolder: code"
-new_main; mkdir docs-public-x; echo x > docs-public-x/a.md; want CODE "T10 a look-alike folder docs-public-x/: code"
+new_main; mkdir docs/architecture-x; echo x > docs/architecture-x/a.md; want CODE "T10 a look-alike folder docs/architecture-x/: code"
 new_main; want CODE "T11 no difference at all: code"
 new_main; git rm -q brief.md; want TEXT "T12 brief.md deleted: text"
-new_main; chmod +x docs-public/project-rules.md; want CODE "T13 only a mode change: no content difference, code"
+new_main; chmod +x docs/architecture/how-we-build.md; want CODE "T13 only a mode change: no content difference, code"
 new_main; echo more >> brief.md; git -C "$tmp/main" commit -q --allow-empty -m e; echo c3 >> "$tmp/main/app/main.py"; git -C "$tmp/main" commit -qam ahead; want CODE "T14 PR behind main (main changed code since): code"
-new_main; echo 'x' > "docs-public/a b.md"; want TEXT "T15 a docs-public/ file name with a space: text"
+new_main; echo more >> .github/guard-data/project-rules.md; want CODE "T16 project rules (guard-data, read by CI): code"
+new_main; echo 'x' > "docs/architecture/a b.md"; want TEXT "T15 a docs/architecture/ file name with a space: text"
+
+new_main; mkdir -p docs/adr; echo a > docs/adr/0001-x.md; want TEXT "T17 an ADR only: text"
+new_main; mkdir -p docs/adr-x; echo a > docs/adr-x/0001-x.md; want CODE "T18 a look-alike folder docs/adr-x/: code"
 
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
