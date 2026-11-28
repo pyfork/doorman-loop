@@ -13,11 +13,11 @@
 set -euo pipefail
 main="$1"; pr="$2"
 # Same list as test-lock.sh and the reviewer's "Plan PRs"
-plan_paths='^(specs/|plans/|acceptance/|docs-public/guard-data/locks/|docs-public/retro-log\.md$|README-brief-amended\.md$)'
+plan_paths='^(specs/|plans/|acceptance/|\.github/guard-data/locks/|\.github/guard-data/retro-log\.md$|README-brief-amended\.md$)'
 # Test cases only, never helpers (support.py, conftest.py, fixtures): a
 # helper changes how every other test runs
 chore_test='^(tests?/)(.*/)?(test_[^/]*|[^/]*_test\.[^/]*|[^/]*\.test\.[^/]*)$'
-map="$main/docs-public/guard-data/risk-map.txt"
+map="$main/.github/guard-data/risk-map.txt"
 
 files="$(git -C "$pr" diff --name-only origin/main...HEAD)"
 [ -n "$files" ] || { echo OTHER; exit 0; }

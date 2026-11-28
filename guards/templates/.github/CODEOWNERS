@@ -5,13 +5,18 @@
 # The agent login can't approve its own PR.
 #
 # Two states, checked by verify-install.sh codeowners:
-# - No docs-public/guard-data/risk-map.txt on main yet: the one line
+# - No .github/guard-data/risk-map.txt on main yet: the one line
 #   "* @<owner-login>" below. Every slice is risky, every PR waits.
 # - A map on main: the "*" line goes, replaced by one line per map line,
 #   same order: "/<glob> @<owner-login>" (docs/claude-pkg/TEMPLATE-RISK-MAP.md).
 #   Changed in the same PR that adds or edits the map. Kit seed: .github/**,
-#   githooks/**, docs-public/guard-data/{risk-map.txt,expected-protection.json,
-#   runtime.txt} (one line each), docs-public/project-rules.md,
+#   githooks/**, .github/guard-data/{risk-map.txt,expected-protection.json,
+#   runtime.txt} (one line each), .github/guard-data/project-rules.md,
 #   specs/features/*/brief.md.
+#   After the map's lines, always these two, with no owner (a pattern with
+#   no owner leaves its files unowned; the last matching line wins, see
+#   docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners):
+#   /.github/guard-data/locks/ and /.github/guard-data/retro-log.md. A
+#   one-PR slice adds to both; test-lock.sh holds them instead.
 # BLANK: replace <owner-login> with the owner's GitHub login.
 * @<owner-login>

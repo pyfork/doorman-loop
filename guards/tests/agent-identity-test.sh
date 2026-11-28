@@ -10,9 +10,20 @@ unset GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL EM
 mkdir -p "$HOME/.claude"
 git config --global user.name agent
 git config --global user.email agent@example.com
-printf 'email = agent@example.com\n' > "$HOME/.claude/agent-identity"
+printf 'email = agent@example.com\nowner Other = other@example.com\n' > "$HOME/.claude/agent-identity"
 git init -q "$T/good"
 git init -q "$T/bad"; git -C "$T/bad" config user.email owner@example.com
+# A repository of a mapped owner, over https and over ssh
+git init -q "$T/other"; git -C "$T/other" config user.email other@example.com
+git -C "$T/other" remote add origin https://github.com/other/app.git
+git init -q "$T/ossh"; git -C "$T/ossh" config user.email other@example.com
+git -C "$T/ossh" remote add origin git@github.com:other/app.git
+# Fetches from the mapped owner, pushes elsewhere
+git init -q "$T/split"; git -C "$T/split" config user.email other@example.com
+git -C "$T/split" remote add origin https://github.com/other/app.git
+git -C "$T/split" remote set-url --push origin https://github.com/someone/app.git
+# The mapped owner's remote, the agent login's email
+git init -q "$T/mixed"; git -C "$T/mixed" remote add origin https://github.com/other/app.git
 
 fails=0
 t() { # t <want> <cwd> <command>
@@ -32,6 +43,11 @@ t 0 "$G" "git config --show-origin --get-all user.email"
 t 0 "$B" "git config --unset user.email"
 t 0 "$G" "ADMIN_EMAIL=a@b python3 app.py"
 t 0 "$G" "bash scripts/test.sh"
+t 0 "$T/other" "git commit -m x"
+t 0 "$T/ossh" "git commit -m x"
+t 0 "$G" "cd $T/other && git commit -m x"
+t 2 "$T/split" "git commit -m x"
+t 2 "$T/mixed" "git commit -m x"
 t 2 "$B" "git commit -m x"
 t 2 "$B" "git merge feat"
 t 2 "$B" "git revert --no-edit HEAD"

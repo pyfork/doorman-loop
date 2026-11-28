@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # guard-builder-Opus5.5-agent, 2026-10-25
 # Runtime record check: the production runtime the server runs, stated once
-# in docs-public/guard-data/runtime.txt, so `locked-checks` runs the PR on
+# in .github/guard-data/runtime.txt, so `locked-checks` runs the PR on
 # the same OS and language version. No defaults: a missing or vague record
 # is a PROBLEM, never a fallback to a moving label.
 #
@@ -38,7 +38,7 @@ value() { # value KEY: the record's value, comment and spaces trimmed
 }
 
 read_record() {
-  [ -n "$file" ] && [ -f "$file" ] || problem "no runtime record at ${file:-<path>}: add docs-public/guard-data/runtime.txt on main (README-GUARDS, 'Runtime record')"
+  [ -n "$file" ] && [ -f "$file" ] || problem "no runtime record at ${file:-<path>}: add .github/guard-data/runtime.txt on main (README-GUARDS, 'Runtime record')"
   # The record is public and CI logs are public: only known keys, each once,
   # and a rejected value is never printed
   n=0

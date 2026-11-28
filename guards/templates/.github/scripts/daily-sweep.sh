@@ -7,21 +7,21 @@ set -euo pipefail
 repo="$GH_REPO"
 since="${SINCE:-}"; [ -n "$since" ] || since="$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -v-24H +%Y-%m-%dT%H:%M:%SZ)"
 app="${REVIEWER_APP_ID:?Set the REVIEWER_APP_ID repository variable}"
-guard_paths='^(\.github/|docs-public/|plans/|CODEOWNERS)'
+guard_paths='^(\.github/|plans/|CODEOWNERS)'
 # kit-keeper-Opus5.5-agent, 2026-10-13: a bypass merge that
 # changed only these paths is a plan approval (feature, slice-plan, re-plan
 # or closing retro PR), listed on its own line with its files
-plan_paths='^(plans/|specs/|acceptance/|docs-public/retro-log\.md$|README-brief-amended\.md$|docs-public/guard-data/locks/)'
+plan_paths='^(plans/|specs/|acceptance/|\.github/guard-data/retro-log\.md$|README-brief-amended\.md$|\.github/guard-data/locks/)'
 out="$(mktemp)"
 section() { printf '\n### %s\n\n' "$1" >> "$out"; }
 found=0
 
 # 1. Guard settings changed (AC-18): live rules on main vs the recorded copy
 live="$(gh api "repos/$repo/rules/branches/main" --jq '[.[] | {type, parameters}] | sort_by(.type)')"
-if [ ! -f docs-public/guard-data/expected-protection.json ]; then
+if [ ! -f .github/guard-data/expected-protection.json ]; then
   found=1; section "⚠️ The protection on main is not recorded yet"
-  echo "\`docs-public/guard-data/expected-protection.json\` is missing, so changes to the rules on main can't be spotted. Finish the setup checklist (step 11)." >> "$out"
-elif ! diff <(printf '%s' "$live" | jq -S .) <(jq -S . docs-public/guard-data/expected-protection.json) > /dev/null; then
+  echo "\`.github/guard-data/expected-protection.json\` is missing, so changes to the rules on main can't be spotted. Finish the setup checklist (step 11)." >> "$out"
+elif ! diff <(printf '%s' "$live" | jq -S .) <(jq -S . .github/guard-data/expected-protection.json) > /dev/null; then
   found=1; section "⚠️ The protection on main has changed"
   echo "The rules GitHub applies to \`main\` no longer match the saved copy. Someone switched a guard off or changed it:" >> "$out"
   echo >> "$out"
@@ -32,7 +32,7 @@ elif ! diff <(printf '%s' "$live" | jq -S .) <(jq -S . docs-public/guard-data/ex
     required_status_checks) echo "Require the signed checks (slice-review, test-lock)" ;;
     *) echo "$1" ;;
   esac; }
-  saved="$(jq -S . docs-public/guard-data/expected-protection.json)"; now="$(printf '%s' "$live" | jq -S .)"
+  saved="$(jq -S . .github/guard-data/expected-protection.json)"; now="$(printf '%s' "$live" | jq -S .)"
   for t in $(printf '%s\n%s' "$saved" "$now" | jq -rs 'map(.[].type) | unique | .[]'); do
     was="$(printf '%s' "$saved" | jq -c --arg t "$t" '.[] | select(.type == $t)')"
     is="$(printf '%s' "$now" | jq -c --arg t "$t" '.[] | select(.type == $t)')"
@@ -71,7 +71,7 @@ fi
 # on the runtime the record on main names; a broken record stops it
 if ! rtcheck="$(bash .github/scripts/verify-install.sh runtime 2>&1)"; then
   found=1; section "⚠️ The runtime record is missing or broken"
-  echo "\`locked-checks\` reads the server's OS and language version from \`docs-public/guard-data/runtime.txt\` on main, and runs nothing without it:" >> "$out"
+  echo "\`locked-checks\` reads the server's OS and language version from \`.github/guard-data/runtime.txt\` on main, and runs nothing without it:" >> "$out"
   echo >> "$out"; printf '%s\n' "$rtcheck" | grep '^PROBLEM' | sed 's/^PROBLEM  /- /' >> "$out"
 fi
 
@@ -79,7 +79,7 @@ fi
 # makes every one-PR slice fail
 if ! mapcheck="$(bash .github/scripts/verify-install.sh risk-map 2>&1)"; then
   found=1; section "⚠️ The risk map on main is broken"
-  echo "\`test-lock\` reads \`docs-public/guard-data/risk-map.txt\` from main to decide which slices may be planned and built in one PR:" >> "$out"
+  echo "\`test-lock\` reads \`.github/guard-data/risk-map.txt\` from main to decide which slices may be planned and built in one PR:" >> "$out"
   echo >> "$out"; printf '%s\n' "$mapcheck" | grep '^PROBLEM' | sed 's/^PROBLEM  /- /' >> "$out"
 fi
 
