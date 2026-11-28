@@ -46,6 +46,9 @@ echo w > .github/ci.yml; commit; lane OWNED "L12 guard files only (all mapped): 
 echo m2 >> migrations.txt; echo p2 >> plans/p.md; commit; lane OWNED "L13 mapped files plus a plan path: owned"
 echo c2 >> app/count.py; commit; lane OTHER "L14 mapped files plus product code: other"
 new_main; echo 'def test_b(): pass' >> tests/test_a.py; echo m2 >> migrations.txt; commit; lane OTHER "L15 a test plus a mapped file: other"
+# kit-keeper-Opus5.5-agent, 2026-11-29: a long file list. A piped grep -q
+# stopped at app/ while printf still wrote, and pipefail read that as PLAN
+new_main; echo c2 >> app/count.py; mkdir -p plans/many; for i in $(seq 4000); do : > "plans/many/plan-file-number-$i.md"; done; commit; lane OTHER "L16 code plus 4000 plan files: other, not plan"
 
 # owner-call.sh
 call() { # call <want 0|1> <name> <lane> <reviews json> [labels]

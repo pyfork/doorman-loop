@@ -21,7 +21,9 @@ map="$main/.github/guard-data/risk-map.txt"
 
 files="$(git -C "$pr" diff --name-only origin/main...HEAD)"
 [ -n "$files" ] || { echo OTHER; exit 0; }
-if ! printf '%s\n' "$files" | grep -qvE "$plan_paths"; then echo PLAN; exit 0; fi
+# here-strings, not pipes: grep -q stops early, and under pipefail the
+# writer's broken pipe on a long list read as "no match"
+if ! grep -qvE "$plan_paths" <<< "$files"; then echo PLAN; exit 0; fi
 [ -f "$map" ] || { echo OTHER; exit 0; }
 globs="$(grep -vE '^[[:space:]]*(#|$)' "$map" | awk '{print ":(glob)" $2}')"
 # shellcheck disable=SC2086

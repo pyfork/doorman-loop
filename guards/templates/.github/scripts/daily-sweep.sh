@@ -121,7 +121,7 @@ for pr in $(gh api "repos/$repo/pulls?state=closed&sort=updated&direction=desc&p
     [ "$ok" -gt 0 ] || missing="$missing $chk"
   done
   all="$(gh api "repos/$repo/pulls/$pr/files?per_page=100" --paginate --jq '.[].filename')"
-  if [ -n "$missing" ] && [ -n "$all" ] && ! printf '%s\n' "$all" | grep -qvE "$plan_paths"; then
+  if [ -n "$missing" ] && [ -n "$all" ] && ! grep -qvE "$plan_paths" <<< "$all"; then
     approvals="$approvals- #$pr $title: $(printf '%s' "$all" | tr '\n' ' ')"$'\n'
     continue
   fi
@@ -135,7 +135,7 @@ for pr in $(gh api "repos/$repo/pulls?state=closed&sort=updated&direction=desc&p
   # changed both plans and code is a one-PR slice. Listed on its own, its
   # plan files left out of "Guard files changed", so a project where no
   # slice is ever risky stands out
-  if [ -z "$missing" ] && printf '%s\n' "$all" | grep -qE '^plans/' && printf '%s\n' "$all" | grep -qvE "$plan_paths"; then
+  if [ -z "$missing" ] && grep -qE '^plans/' <<< "$all" && grep -qvE "$plan_paths" <<< "$all"; then
     oneprs="$oneprs- #$pr $title"$'\n'
     all="$(printf '%s\n' "$all" | grep -vE "$plan_paths" || true)"
   fi

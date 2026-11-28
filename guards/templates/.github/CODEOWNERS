@@ -12,7 +12,7 @@
 #   Changed in the same PR that adds or edits the map. Kit seed: .github/**,
 #   githooks/**, .github/guard-data/{risk-map.txt,expected-protection.json,
 #   runtime.txt} (one line each), .github/guard-data/project-rules.md,
-#   specs/features/*/brief.md.
+#   specs/features/*/brief.md, docs/adr/**.
 #   After the map's lines, always these two, with no owner (a pattern with
 #   no owner leaves its files unowned; the last matching line wins, see
 #   docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners):
