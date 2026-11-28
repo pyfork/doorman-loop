@@ -118,15 +118,15 @@ variables)
     [ -n "$(repo_var "$v")" ] && ok "repository variable: $v" || bad "repository variable $v is missing (a 'reviewer' environment variable doesn't count: two jobs run outside the environment)"
   done
   envvars="$(api "environments/reviewer/variables" | jq -r '.variables[].name')"
-  printf '%s\n' "$envvars" | grep -qx REVIEWER_APP_CLIENT_ID && ok "environment variable: REVIEWER_APP_CLIENT_ID" \
+  grep -qx REVIEWER_APP_CLIENT_ID <<< "$envvars" && ok "environment variable: REVIEWER_APP_CLIENT_ID" \
     || bad "environment variable REVIEWER_APP_CLIENT_ID is missing from 'reviewer'" ;;
 
 secrets)
   names="$(api "environments/reviewer/secrets" | jq -r '.secrets[].name')"
   for v in REVIEWER_APP_PRIVATE_KEY CLAUDE_CODE_OAUTH_TOKEN; do
-    printf '%s\n' "$names" | grep -qx "$v" && ok "environment secret: $v" || bad "environment secret $v is missing from 'reviewer'"
+    grep -qx "$v" <<< "$names" && ok "environment secret: $v" || bad "environment secret $v is missing from 'reviewer'"
   done
-  printf '%s\n' "$names" | grep -qx REVIEWER_APP_CLIENT_ID \
+  grep -qx REVIEWER_APP_CLIENT_ID <<< "$names" \
     && bad "REVIEWER_APP_CLIENT_ID is saved as a secret: workflows read it as a variable, so it comes through empty" \
     || ok "REVIEWER_APP_CLIENT_ID is not a secret" ;;
 
