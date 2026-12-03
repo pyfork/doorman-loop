@@ -91,4 +91,6 @@ Needs bash, git, jq, openssl and python3. No network.
 | `guards/stacks/` | the new-dependency check |
 | `guards/tests/` | unit tests for all of the above |
 
+What the guards stop, trust and don't cover: [THREAT-MODEL.md](THREAT-MODEL.md).
+
 MIT licensed. Security reports: [SECURITY.md](SECURITY.md).
