@@ -40,6 +40,38 @@ with the PR title as the commit title. Titles before #10 predate the rule.
 The reviewer's role and rules are not in this repository. The workflows
 fetch them on every run, so a PR can't read them and tune itself to pass.
 
+## Install
+
+In a project on GitHub. Each step is one section of `verify-install.sh`.
+
+1. Copy `guards/templates/.github` and `guards/templates/.claude` into the
+   project, and `guards/hooks/pre-push` to `.git/hooks/pre-push`. Fill the
+   `<owner-login>` blank in `.github/CODEOWNERS`. `screens.yml` is optional
+   (UI screenshots).
+2. Add `.github/guard-data/runtime.txt`, the server's OS and language
+   version (format in `runtime-check.sh`). Optionally add `risk-map.txt`,
+   one `<DATA|ACCESS|SHARED> <path glob>` per line. With no map, every PR
+   waits for the owner.
+3. Create a GitHub App for the reviewer, and a `reviewer` environment open
+   to `main` only, with secrets `REVIEWER_APP_PRIVATE_KEY` and
+   `CLAUDE_CODE_OAUTH_TOKEN` and variable `REVIEWER_APP_CLIENT_ID`.
+4. Set the repository variables `GUARD_OWNER_LOGIN`, `GUARD_AGENT_LOGIN`,
+   `REVIEWER_APP_ID`, `GUARD_TEST_COMMAND`, and `GUARD_KIT_OWNER` /
+   `GUARD_KIT_REPO`: the private repository that holds your reviewer's role
+   and rules (bring your own; see "The loop").
+5. Settings: auto-merge on; squash only, with the PR title and description
+   as the message. A ruleset on `main`: no deletion or force push; a pull
+   request with 0 approvals, code-owner review and stale approvals
+   dismissed; required checks `slice-review` and `test-lock` from the
+   reviewer app, branches up to date. Save the live rules as
+   `.github/guard-data/expected-protection.json`. A public repository also
+   needs an Actions policy that allows `pull_request_target`.
+6. As the agent login, run until it prints `All guard settings OK.`:
+   `GH_REPO=<owner>/<name> bash .github/scripts/verify-install.sh`
+
+Optional, once per device: `guards/templates/device/agent-identity.sh` as a
+Claude Code hook, so agent commits carry the agent login.
+
 ## Run the tests
 
 ```sh
