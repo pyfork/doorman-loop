@@ -60,7 +60,8 @@ In a project on GitHub. Each step is one section of `verify-install.sh`.
 4. Set the repository variables `GUARD_OWNER_LOGIN`, `GUARD_AGENT_LOGIN`,
    `REVIEWER_APP_ID`, `GUARD_TEST_COMMAND`, and `GUARD_KIT_OWNER` /
    `GUARD_KIT_REPO`: the private repository that holds your reviewer's role
-   and rules (bring your own; see "The loop").
+   and rules. Start from [`examples/reviewer-kit/`](examples/reviewer-kit/):
+   copy it into a private repository and install the reviewer app there.
 5. Settings: auto-merge on; squash only, with the PR title and description
    as the message. A ruleset on `main`: no deletion or force push; a pull
    request with 0 approvals, code-owner review and stale approvals
@@ -90,6 +91,7 @@ Needs bash, git, jq, openssl and python3. No network.
 | `guards/hooks/pre-push` | the local push guard |
 | `guards/stacks/` | the new-dependency check |
 | `guards/tests/` | unit tests for all of the above |
+| `examples/reviewer-kit/` | a generic reviewer role and rules to copy into your private repository |
 
 What the guards stop, trust and don't cover: [THREAT-MODEL.md](THREAT-MODEL.md).
 

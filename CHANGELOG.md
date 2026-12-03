@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Docs: an example reviewer kit
+
+`examples/reviewer-kit/` holds a generic reviewer role and seven rules
+(tests cover the change, no weakened checks, no secrets, pinned
+dependencies, scope matches the title, risky paths flagged, description
+matches the code). Copy it into a private repository and point
+`GUARD_KIT_OWNER` / `GUARD_KIT_REPO` at it. Before, doorman-loop could not
+run as shipped: the reviewer had no role to read. A new test,
+`example-kit-test.sh`, checks that every heading in the example is one a
+finding can cite and block on.
+
 ### Docs: the README names the `test-lock` guard
 
 The README's "Plan" row now names `test-lock`, the guard that keeps the
