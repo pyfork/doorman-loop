@@ -1,0 +1,27 @@
+# kit-keeper-Opus5.5-agent, 2026-12-03
+# pr-title: the PR title becomes main's commit title on squash, so it must
+# follow Conventional Commits. pull_request_target runs this file and the
+# script from main, so a PR can't loosen its own check. No PR code is
+# checked out, and the title reaches the shell only through env.
+name: pr-title
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: The check, from main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Check the title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: bash .github/scripts/pr-title.sh "$TITLE"
