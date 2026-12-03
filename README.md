@@ -42,6 +42,13 @@ with the PR title as the commit title. Titles before #10 predate the rule.
 The reviewer's role and rules are not in this repository. The workflows
 fetch them on every run, so a PR can't read them and tune itself to pass.
 
+## Used on
+
+- [heavy-light](https://github.com/pyfork/heavy-light), a design system: the
+  light install (`screens`, the risk map, `CODEOWNERS`, a ruleset on `main`).
+- The full loop was built and proven on a private test repository: 177 PRs,
+  including changes made to fail on purpose.
+
 ## Install
 
 In a project on GitHub. Each step is one section of `verify-install.sh`.
