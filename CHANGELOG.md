@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Docs: where the guards run
+
+The README names the repositories that use these guards: heavy-light
+(public, the light install) and the private test repository where the
+full loop was proven.
+
 ### Docs: an example reviewer kit
 
 `examples/reviewer-kit/` holds a generic reviewer role and seven rules
