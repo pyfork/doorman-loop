@@ -33,6 +33,10 @@ Actions, a GitHub App), and none of them trusts the PR it checks.
 
 Every `uses:` in every workflow is pinned by commit hash (`pin-lint.sh`).
 
+PR titles follow Conventional Commits, `type(scope): summary` with type one
+of `feat fix refactor docs test ci chore` (`pr-title.sh`). `main` squash-merges
+with the PR title as the commit title. Titles before #10 predate the rule.
+
 The reviewer's role and rules are not in this repository. The workflows
 fetch them on every run, so a PR can't read them and tune itself to pass.
 
