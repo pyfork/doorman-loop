@@ -23,7 +23,7 @@ Actions, a GitHub App), and none of them trusts the PR it checks.
 | Step | Guard | What it stops |
 |---|---|---|
 | Before work | `pre-push` hook, agent hook `block-merge.sh` | the agent pushing to `main`, merging, or editing its own guards |
-| Plan | locked checks: a fingerprint of the acceptance tests, set when the plan merges | weakening a test later: a change to a locked check blocks the merge |
+| Plan | `test-lock`: a fingerprint of the acceptance tests (the locked checks), set when the plan merges and compared on every PR | weakening a test later: a change to a locked check blocks the merge |
 | PR opened | `pr-lane.sh`, the risk map, `CODEOWNERS` | risky paths go to the owner; a new file named like `auth` or `ledger` outside the map fails |
 | Checks | `locked-checks`: `main`'s copy of every locked check runs on the PR's code, as an unprivileged user, on the production runtime | a PR rewriting its own checks, forging results, or passing only on the wrong OS |
 | Review | `slice-review`: an AI reviewer that runs from `main` and signs its verdict as a GitHub App | a PR rewriting its own judge |
