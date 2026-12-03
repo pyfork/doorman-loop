@@ -1,5 +1,7 @@
 # doorman-loop
 
+**Let AI write the code. Keep humans in control.**
+
 A bounded delivery loop for AI agents: two fix rounds, then a judge, then the
 owner. Risky changes go to the owner; routine ones merge themselves.
 
