@@ -67,7 +67,7 @@ In a project on GitHub. Each step is one section of `verify-install.sh`.
 4. Set the repository variables `GUARD_OWNER_LOGIN`, `GUARD_AGENT_LOGIN`,
    `REVIEWER_APP_ID`, `GUARD_TEST_COMMAND`, and `GUARD_KIT_OWNER` /
    `GUARD_KIT_REPO`: the private repository that holds your reviewer's role
-   and rules. Start from [`examples/reviewer-kit/`](examples/reviewer-kit/):
+   and rules. Start from [`examples/reviewer-kit/`](examples/reviewer-kit/README-reviewer-kit.md):
    copy it into a private repository and install the reviewer app there.
 5. Settings: auto-merge on; squash only, with the PR title and description
    as the message. A ruleset on `main`: no deletion or force push; a pull

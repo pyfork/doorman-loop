@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Chore: the repository follows the pyfork tree
+
+New: `.github/guard-data/risk-map.txt` (the owner merges PRs that touch
+`.github/**`) and a PR template (Why, Verified, Risk, signature).
+`.gitignore` now ignores `CLAUDE*.md`, as the pre-push guard expects of a
+public repository. The example kit's README is now
+`examples/reviewer-kit/README-reviewer-kit.md`: only the root README keeps
+the bare name. Links to the old file need the new name.
+
 ### Docs: where the guards run
 
 The README names the repositories that use these guards: heavy-light
