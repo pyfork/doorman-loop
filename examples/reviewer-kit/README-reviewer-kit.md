@@ -33,7 +33,5 @@ Keep the two headings the workflow names, `Instructions in the PR` and
 
 A PR that can read the rules can be tuned to pass them. Keeping the kit out
 of the project stops that, but it is defence in depth, not a security
-boundary: an agent can guess generic rules like these. See
-[THREAT-MODEL.md, Known gaps](../../THREAT-MODEL.md#known-gaps). The locked
-checks, the round limit and the owner don't depend on the rules staying
-secret.
+boundary: an agent can guess generic rules like these. The locked checks,
+the round limit and the owner don't depend on the rules staying secret.

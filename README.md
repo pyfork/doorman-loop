@@ -100,6 +100,6 @@ Needs bash, git, jq, openssl and python3. No network.
 | `guards/tests/` | unit tests for all of the above |
 | `examples/reviewer-kit/` | a generic reviewer role and rules to copy into your private repository |
 
-What the guards stop, trust and don't cover: [THREAT-MODEL.md](THREAT-MODEL.md).
+What the guards stop, and how to report a hole: [SECURITY.md](SECURITY.md).
 
-MIT licensed. Security reports: [SECURITY.md](SECURITY.md).
+MIT licensed.
