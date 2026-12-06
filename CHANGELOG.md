@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Docs: what the guards stop moves into SECURITY.md
+
+`THREAT-MODEL.md` is gone from the root. Its "What it stops" table, each
+guard with the code or test behind it, now sits in `SECURITY.md`. The
+pyfork tree keeps one public security page.
+
 ### Chore: the repository follows the pyfork tree
 
 New: `.github/guard-data/risk-map.txt` (the owner merges PRs that touch
