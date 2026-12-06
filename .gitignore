@@ -6,3 +6,6 @@ docs/*
 !.claude/README-*.md
 !.claude/hooks/
 !.claude/settings.json
+
+# Agent rules stay private in a public repo (the pre-push guard refuses them)
+CLAUDE*.md
