@@ -1,0 +1,8 @@
+docs/*
+!docs/adr/
+!docs/architecture/
+
+.claude/*
+!.claude/README-*.md
+!.claude/hooks/
+!.claude/settings.json
