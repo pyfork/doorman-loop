@@ -1,6 +1,6 @@
 # Example reviewer kit
 
-A generic reviewer role and seven rules for the `slice-review` workflow.
+A generic reviewer role and eight rules for the `slice-review` workflow.
 Copy them into your own private repository, then edit them for your
 project.
 

@@ -41,5 +41,8 @@ ok "K5 the kit defines rule sections (found $n)" "[ $n -ge 8 ]"
 ok "K6 an unknown section does not block" "[ \"\$(cite docs/rules/review-rules.md 'No such rule')\" = 0 ]"
 ok "K7 an unknown file does not block" "[ \"\$(cite docs/rules/made-up.md '1. Tests cover the change')\" = 0 ]"
 
+# The id-forms rule and its reviewer step are present (K4 already proves the rule is citable)
+ok "K8 the id-forms rule is a rule and the role has its step" "grep -q '^## 8\\. Id forms are in the glossary' '$root/docs/rules/review-rules.md' && grep -q 'Id forms are in the glossary' '$root/$role'"
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
