@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Fix: the daily sweep no longer alarms on docs a project tracks on purpose
+
+`daily-sweep.sh` listed every tracked file under `docs/` as a leaked kit
+file. Now the `docs/` part lists only tracked files that `.gitignore` says
+to ignore (`git ls-files -ci --exclude-standard`), so a project that tracks
+public `docs/` folders on purpose gets no false alarm. The `CLAUDE*.md`
+part is unchanged. Catch: a project with no `docs` ignore rule gets no
+`docs/` alarm. New test: `guards/tests/daily-sweep-leak-test.sh`.
+
 ### Docs: what the guards stop moves into SECURITY.md
 
 `THREAT-MODEL.md` is gone from the root. Its "What it stops" table, each
