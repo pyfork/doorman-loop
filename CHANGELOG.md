@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Feat: the example reviewer fails a PR that adds an id form with no glossary row
+
+New rule `8. Id forms are in the glossary` in the example kit, and a
+matching line in the reviewer's Step 4. A new id shape (such as a story id
+`a01`) needs a row in the glossary's `## IDs` table. The example README now
+says eight rules. Test: `K8` in `guards/tests/example-kit-test.sh`.
+
 ### Chore: the repository follows the pyfork tree
 
 New: `.github/guard-data/risk-map.txt` (the owner merges PRs that touch

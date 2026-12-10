@@ -46,3 +46,11 @@ tested. A migration says how to undo it.
 What the description claims (files changed, behaviour, test results, size)
 is true of the diff. A claim the diff doesn't support is a finding even if
 the code is fine.
+
+## 8. Id forms are in the glossary
+
+A PR that introduces a new shape of id (a story id such as `a01`, a ticket
+or slice id, any new prefix-plus-number form) adds a row for it to the `## IDs`
+table in the project glossary (form, meaning, where defined, example). An
+id shape with no row there is blocking. A form the glossary lists under "not
+an id" is not an id. Reusing a listed form needs no new row.

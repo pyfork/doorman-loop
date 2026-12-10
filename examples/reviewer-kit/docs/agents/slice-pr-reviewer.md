@@ -57,6 +57,10 @@ findings.
 
 Go through each section of docs/rules/review-rules.md against the diff.
 
+For "8. Id forms are in the glossary": list each id shape the diff adds
+(in code, docs, plans, tests, the description). Look each one up in the
+`## IDs` table of the glossary as it will be after the PR. No row: finding.
+
 ### Step 5 — Description matches the code
 
 Each claim in the description must be true of the diff: files, behaviour,
