@@ -9,6 +9,22 @@ matching line in the reviewer's Step 4. A new id shape (such as a story id
 `a01`) needs a row in the glossary's `## IDs` table. The example README now
 says eight rules. Test: `K8` in `guards/tests/example-kit-test.sh`.
 
+### Fix: the daily sweep no longer alarms on docs a project tracks on purpose
+
+`daily-sweep.sh` listed every tracked file under `docs/` as a leaked kit
+file. Now the `docs/` part lists only tracked files that `.gitignore` says
+to ignore (`git ls-files -ci --exclude-standard`), so a project that tracks
+public `docs/` folders on purpose gets no false alarm. The `CLAUDE*.md`
+part is unchanged. With no ignore rule covering `docs/` (probed with
+`git check-ignore`), it lists every tracked `docs/` file, so the check
+fails closed. New test: `guards/tests/daily-sweep-leak-test.sh`.
+
+### Docs: what the guards stop moves into SECURITY.md
+
+`THREAT-MODEL.md` is gone from the root. Its "What it stops" table, each
+guard with the code or test behind it, now sits in `SECURITY.md`. The
+pyfork tree keeps one public security page.
+
 ### Chore: the repository follows the pyfork tree
 
 New: `.github/guard-data/risk-map.txt` (the owner merges PRs that touch
