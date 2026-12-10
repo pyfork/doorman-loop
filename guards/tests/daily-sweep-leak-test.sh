@@ -28,5 +28,11 @@ git rm -qf --cached docs/owner/x.md; mkdir sub; echo x > CLAUDE.md; echo x > sub
 git add -f CLAUDE.md sub/CLAUDE-extra.md
 ok "S3 tracked CLAUDE*.md files alarm, root or nested" "[ \"\$(leaked_in | sort | tr '\n' ' ')\" = 'CLAUDE.md sub/CLAUDE-extra.md ' ]"
 
+# no rule covers docs/ (or only a narrow one, docs/owner/): fail closed, every tracked docs/ file alarms
+printf 'docs/owner/\n' > .gitignore; git rm -qf --cached CLAUDE.md sub/CLAUDE-extra.md
+ok "S4 no docs/ rule: a tracked docs/ file alarms" "[ \"\$(leaked_in)\" = docs/adr/README-adr.md ]"
+: > .gitignore
+ok "S5 an empty .gitignore: a tracked docs/ file alarms" "[ \"\$(leaked_in)\" = docs/adr/README-adr.md ]"
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

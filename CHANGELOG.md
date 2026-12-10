@@ -8,8 +8,9 @@
 file. Now the `docs/` part lists only tracked files that `.gitignore` says
 to ignore (`git ls-files -ci --exclude-standard`), so a project that tracks
 public `docs/` folders on purpose gets no false alarm. The `CLAUDE*.md`
-part is unchanged. Catch: a project with no `docs` ignore rule gets no
-`docs/` alarm. New test: `guards/tests/daily-sweep-leak-test.sh`.
+part is unchanged. With no ignore rule covering `docs/` (probed with
+`git check-ignore`), it lists every tracked `docs/` file, so the check
+fails closed. New test: `guards/tests/daily-sweep-leak-test.sh`.
 
 ### Docs: what the guards stop moves into SECURITY.md
 

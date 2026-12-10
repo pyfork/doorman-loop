@@ -85,8 +85,8 @@ fi
 
 # kit-keeper-Opus5.5-agent, 2026-09-28: the kit is private. Any kit file
 # (docs/, CLAUDE*.md) tracked on main is public, and stays in history.
-# builder-Sonnet5.5-agent, 2026-12-10: a project may track public docs/ folders on purpose, so docs/ alarms only for tracked files that .gitignore says to ignore
-leaked="$( { git ls-files -ci --exclude-standard -- docs; git ls-files -- ':(glob)**/CLAUDE*.md'; } | sort -u | head -20)"
+# builder-Sonnet5.5-agent, 2026-12-10: a project may track public docs/ folders on purpose, so when .gitignore covers docs/ (a probe path under it is ignored, as `docs/*` does) docs/ alarms only for tracked files that are ignored. No such rule fails closed: every tracked docs/ file alarms. A rule like `docs/owner/` only does not cover the probe, so it also falls back to listing all of docs/.
+leaked="$( { if git check-ignore -q docs/.probe; then git ls-files -ci --exclude-standard -- docs; else git ls-files -- docs; fi; git ls-files -- ':(glob)**/CLAUDE*.md'; } | sort -u | head -20)"
 if [ -n "$leaked" ]; then
   found=1; section "⚠️ Private kit files are public on main"
   echo "These files belong to the private kit but are saved in this public repository. Deleting them is not enough: they stay in the history. Ask the agent for a history clean-up plan." >> "$out"
