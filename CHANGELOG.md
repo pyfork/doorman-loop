@@ -6,6 +6,21 @@ Changes from here on include ideas borrowed from
 [mattpocock/skills](https://github.com/mattpocock/skills). The tag `v0.1.0`
 marks doorman-loop's own design before them.
 
+### Feat: `npx github:pyfork/doorman-loop uninstall`
+
+A dry run that prints the removal plan for a checkout and writes nothing:
+the tracked files the install copied (a template-named file with other
+content is flagged), the `CODEOWNERS` lines and `settings.json` entries to
+remove by hand, the local `pre-push` hook, and the README's GitHub settings
+steps with `owner/name` filled in from `origin`. `uninstall --apply` adds
+one thing: `git rm` on the listed files. It refuses on uncommitted changes
+to them, and never commits, pushes, opens a PR, edits `CODEOWNERS` or
+`settings.json`, touches `.git/hooks`, or calls `gh`. Run inside Claude Code
+it leaves `block-merge.sh` for the owner. The owner's steps are printed
+from README "Remove it" (now one command per line), so the two can't drift;
+`uninstall-test.sh` checks the file names too. Removal still means no
+guards, not the settings from before the install.
+
 ### Docs: use one guard, and remove it
 
 README gains "Use one guard, or all of them": a table of what each guard
