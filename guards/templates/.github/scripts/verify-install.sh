@@ -3,28 +3,88 @@
 # Install check: reads the GitHub settings the guards depend on and prints
 # one line per setting, OK or PROBLEM. Exits 1 on any PROBLEM.
 #
-# Usage: verify-install.sh [section ...]   (default: every section)
+# Usage: verify-install.sh [--audit] [section ...]   (default: every section)
 #   files codeowners rules bypass environment variables secrets runtime risk-map
 #   workflow-runs
 # Needs GH_REPO (owner/name) and a gh login. Run it as the agent login at
-# install (checklist step 12): a collaborator can read every section. The
-# daily sweep runs only the sections its own token can read
+# install (README.md, Install, step 6): a collaborator can read every
+# section. The daily sweep runs only the sections its own token can read
 # (environment, runtime, risk-map).
+#
+# --audit: read-only look at a repository that may have nothing installed.
+# Same checks, three results per line: OK, PROBLEM, UNKNOWN (can't tell: no
+# gh login, no network, or the login can't read that setting). Each PROBLEM
+# and UNKNOWN names what the gap lets an agent do. File checks read the
+# current checkout. The repository is GH_REPO, else the origin remote.
+# Writes nothing. Exits 0 even with findings; nonzero only if it can't run.
 #
 # What it can't see: the ruleset's bypass list itself (GitHub returns it
 # only to a token that can change the ruleset). "bypass" checks the next
 # best thing: the login running this script can never bypass.
 set -uo pipefail
+audit=""; [ "${1:-}" = --audit ] && { audit=1; shift; }
+case "${1:-}" in -h|--help) sed -n '2,/^set -uo/p' "$0" | sed '$d;s/^# \{0,1\}//'; exit 0 ;; esac
+norepo=""
+if [ -n "$audit" ] && [ -z "${GH_REPO:-}" ]; then
+  GH_REPO="$(git remote get-url origin 2>/dev/null | sed -nE 's#^(https://|ssh://git@|git@)github\.com[:/]([^/]+/[^/]+)$#\2#p' | sed 's/\.git$//')"
+  [ -n "$GH_REPO" ] || { norepo=1; GH_REPO="unknown"; }
+fi
 repo="${GH_REPO:?Set GH_REPO to owner/name}"
 sections="${*:-files codeowners rules bypass environment variables secrets runtime risk-map workflow-runs}"
 here="$(cd "$(dirname "$0")" && pwd)"
-problems=0
-ok()  { echo "OK       $1"; }
-bad() { echo "PROBLEM  $1"; problems=$((problems + 1)); }
-api() { gh api "repos/$repo/$1" 2>/dev/null; }
+problems=0; oks=0; unknowns=0
+at="on main"; root="."; why=""; errf=""
+if [ -n "$audit" ]; then
+  at="in this checkout"; root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+  errf="$(mktemp)"; trap 'rm -f "$errf" "$errf.t"' EXIT
+  echo "Audit of $([ -n "$norepo" ] && echo '(no GitHub repository found)' || echo "$repo") (read-only: nothing is written anywhere)"
+  exec 2>/dev/null  # jq noise on settings that are absent; findings carry the reasons
+fi
+# audit: a failed GitHub read (not a plain 404) turns every line until the next read into UNKNOWN
+take_err() { reason=""; [ -s "$errf" ] && reason="$(sed -n 1p "$errf")"; [ -n "$reason" ]; }
+gap() { [ -n "$audit" ] && [ -n "$why" ] && echo "         Gap: $why"; return 0; }
+unk() { m="${1%% (*}"; m="${m% is missing*}"; echo "UNKNOWN  $m (can't tell: $reason)"; gap; unknowns=$((unknowns + 1)); }
+ok()  { if [ -n "$audit" ] && take_err; then unk "$1"; else echo "OK       $1"; oks=$((oks + 1)); fi; }
+bad() { if [ -n "$audit" ] && take_err; then unk "$1"; else echo "PROBLEM  $1"; gap; problems=$((problems + 1)); fi; }
+ghapi() {
+  if [ -z "$audit" ]; then gh api "$@" 2>/dev/null; return; fi
+  if [ -n "$norepo" ]; then echo "no GitHub repository: run inside a clone with a github.com origin, or set GH_REPO" > "$errf"; return 1; fi
+  : > "$errf"; local out rc; out="$(gh api "$@" 2>"$errf.t")"; rc=$?
+  if [ "$rc" -ne 0 ] && ! grep -q 'HTTP 404' "$errf.t"; then
+    case "$(cat "$errf.t")" in
+      *"command not found"*) echo "gh is not installed" ;;
+      *"gh auth login"*|*"HTTP 401"*) echo "no gh login" ;;
+      *"HTTP 403"*) echo "the gh login can't read this" ;;
+      *"dial "*|*"resolve"*|*"timeout"*|*"timed out"*|*"connect"*) echo "no network to api.github.com" ;;
+      *) sed -n 1p "$errf.t" ;;
+    esac > "$errf"
+  fi
+  printf '%s' "$out"; return "$rc"
+}
+api() { ghapi "repos/$repo/$1"; }
 repo_var() { api "actions/variables/$1" | jq -r '.value // empty'; }
+# the text of a file on main (audit: in the checkout); fails if absent
+main_file() {
+  if [ -n "$audit" ]; then cat "$root/$1" 2>/dev/null
+  else api "contents/$1?ref=main" | jq -r '.content // empty' | base64 --decode 2>/dev/null; fi; }
+present() { if [ -n "$audit" ]; then [ -f "$root/$1" ]; else api "contents/$1?ref=main" > /dev/null; fi; }
 
-for s in $sections; do case "$s" in
+for s in $sections; do
+[ -n "$audit" ] && : > "$errf"
+case "$s" in
+  files) why="the guards aren't there, so an agent's PRs get no review and no test lock" ;;
+  codeowners) why="an agent could merge changes to risky paths with no owner review" ;;
+  rules) why="an agent could change or merge to main without the checks" ;;
+  bypass) why="an agent running as this login could skip every rule on main" ;;
+  environment) why="an agent could use the reviewer's secrets from any branch it pushes" ;;
+  variables) why="the guards can't tell who the owner and the agent are, so they fail or skip" ;;
+  secrets) why="the reviewer can't run, or its credentials are readable where they shouldn't be" ;;
+  runtime) why="the locked checks don't know which OS and language to use, so a PR could pass on the wrong one" ;;
+  risk-map) why="the guards can't tell which paths need the owner's merge" ;;
+  workflow-runs) why="the review workflows may never start, so a PR is never actually reviewed" ;;
+  *) why="" ;;
+esac
+case "$s" in
 files)
   for f in .github/workflows/slice-review.yml .github/workflows/test-lock.yml \
            .github/workflows/daily-sweep.yml .github/workflows/main-tripwire.yml \
@@ -32,22 +92,21 @@ files)
            .github/scripts/runtime-check.sh .github/scripts/review-rounds.sh \
            .github/scripts/text-only.sh \
            .github/guard-data/expected-protection.json; do
-    if api "contents/$f?ref=main" > /dev/null; then ok "on main: $f"; else bad "missing on main: $f"; fi
+    if present "$f"; then ok "$at: $f"; else bad "missing $at: $f"; fi
   done ;;
 
 # guard-builder-Opus5.5-agent, 2026-10-28: CODEOWNERS follows the
 # risk map line for line, then the two no-owner lines a one-PR slice adds
 # to (locks, retro log; test-lock.sh holds them). No map: the one line "* @owner"
 codeowners)
-  owner="$(repo_var GUARD_OWNER_LOGIN)"
-  body="$(api "contents/.github/CODEOWNERS?ref=main" | jq -r '.content // empty' | base64 --decode 2>/dev/null || true)"
-  map="$(api "contents/.github/guard-data/risk-map.txt?ref=main" | jq -r '.content // empty' | base64 --decode 2>/dev/null || true)"
+  body="$(main_file .github/CODEOWNERS || true)"
+  map="$(main_file .github/guard-data/risk-map.txt || true)"
   have="$(printf '%s\n' "$body" | grep -vE '^[[:space:]]*(#|$)' | awk '{$1=$1; print}')"
-  if [ -z "$body" ]; then bad "no .github/CODEOWNERS on main"
-  elif [ -z "$owner" ]; then bad "GUARD_OWNER_LOGIN is unset: can't check CODEOWNERS"
+  if [ -z "$body" ]; then bad "no .github/CODEOWNERS $at"
+  elif owner="$(repo_var GUARD_OWNER_LOGIN)"; [ -z "$owner" ]; then bad "GUARD_OWNER_LOGIN is unset: can't check CODEOWNERS"
   elif [ -z "$(printf '%s\n' "$map" | grep -vE '^[[:space:]]*(#|$)')" ]; then
-    [ "$have" = "* @$owner" ] && ok "CODEOWNERS: * @$owner (no risk map on main, so every PR waits for the owner)" \
-      || bad "CODEOWNERS is not the one line '* @$owner', and there is no risk map on main"
+    [ "$have" = "* @$owner" ] && ok "CODEOWNERS: * @$owner (no risk map $at, so every PR waits for the owner)" \
+      || bad "CODEOWNERS is not the one line '* @$owner', and there is no risk map $at"
   else
     want="$(printf '%s\n' "$map" | grep -vE '^[[:space:]]*(#|$)' | awk -v o="@$owner" '{print "/" $2 " " o}')"
     want="$want"$'\n''/.github/guard-data/locks/'$'\n''/.github/guard-data/retro-log.md'
@@ -61,34 +120,42 @@ rules)
   app="$(repo_var REVIEWER_APP_ID)"; [ -n "$app" ] || app="${REVIEWER_APP_ID:-}"
   rules="$(api rules/branches/main)"
   if [ -z "$rules" ]; then bad "can't read the rules on main"; continue; fi
+  [ -n "$audit" ] && why="an agent could delete main or rewrite its history"
   for t in deletion non_fast_forward; do
     printf '%s' "$rules" | jq -e --arg t "$t" 'any(.[]; .type == $t)' > /dev/null && ok "rule on main: $t" || bad "rule missing on main: $t"
   done
+  why="an agent could push straight to main, with no pull request and no owner review of risky paths"
   printf '%s' "$rules" | jq -e 'any(.[]; .type == "pull_request" and .parameters.require_code_owner_review and .parameters.required_approving_review_count == 0)' > /dev/null \
     && ok "rule on main: pull request, 0 approvals, code-owner review" || bad "rule on main: pull request with 0 approvals and code-owner review is missing (the owner reviews only the risk map's paths)"
   # the owner's approval turns checks green, so a push after it must
   # dismiss it (owner-call.sh also counts only an approval of the head commit).
   # Last-push approval stays off: GitHub applies it even at 0 approvals, and the
   # agent login pushes every PR, so it held every routine PR
+  why="an agent could change a PR after the owner approved it, and the approval would still count"
   printf '%s' "$rules" | jq -e 'any(.[]; .type == "pull_request" and .parameters.dismiss_stale_reviews_on_push and (.parameters.require_last_push_approval | not))' > /dev/null \
     && ok "rule on main: stale approvals dismissed, last-push approval off" || bad "rule on main: 'Dismiss stale pull request approvals when new commits are pushed' must be on and 'Require approval of the most recent reviewable push' off (on, it holds every routine PR)"
   # routine PRs merge themselves, so repo auto-merge must be on
-  repojson="$(gh api "repos/$repo" 2>/dev/null)"
+  why="routine PRs would not merge themselves"
+  repojson="$(ghapi "repos/$repo")"
   [ "$(printf '%s' "$repojson" | jq -r '.allow_auto_merge')" = "true" ] && ok "repository: auto-merge allowed" || bad "repository: 'Allow auto-merge' is off (Settings, General, Pull Requests)"
   # one commit per PR, and its message is the PR description, so the
   # commit on main ends with the PR's signature line
+  why="an agent could land several commits, or text after the signature line, on main"
   printf '%s' "$rules" | jq -e 'any(.[]; .type == "pull_request" and ((.parameters.allowed_merge_methods // []) | sort) == ["squash"])' > /dev/null \
     && ok "rule on main: squash merges only" || bad "rule on main: allowed merge methods must be squash only (ruleset, Require a pull request, Allowed merge methods)"
   [ "$(printf '%s' "$repojson" | jq -r '.squash_merge_commit_message')" = "PR_BODY" ] && ok "repository: squash message is the PR description" \
     || bad "repository: the squash default message must be 'Pull request title and description' (Settings, General, Pull Requests); otherwise text lands after the signature line"
   # the daily sweep compares the live rules with the saved copy; a copy that
   # already differs at install hides every later change
+  why="a later weakening of the rules on main would go unnoticed by the daily sweep"
   saved="$(api "contents/.github/guard-data/expected-protection.json?ref=main" | jq -r '.content // empty' | base64 -d 2>/dev/null | jq -S . 2>/dev/null)"
   livecopy="$(printf '%s' "$rules" | jq -S '[.[] | {type, parameters}] | sort_by(.type)')"
   [ -n "$saved" ] && [ "$saved" = "$livecopy" ] && ok "saved copy of the rules matches main" \
     || bad ".github/guard-data/expected-protection.json on main does not match the live rules on main: update it in a PR the owner merges"
+  why="an agent could merge a PR that was checked against an old main"
   printf '%s' "$rules" | jq -e 'any(.[]; .type == "required_status_checks" and .parameters.strict_required_status_checks_policy)' > /dev/null \
     && ok "rule on main: branches up to date" || bad "rule on main: 'require branches to be up to date' is off"
+  why="an agent could merge a PR whose review or test lock never ran"
   for c in slice-review test-lock; do
     printf '%s' "$rules" | jq -e --arg c "$c" --argjson a "${app:-0}" \
       'any(.[]; .type == "required_status_checks" and any(.parameters.required_status_checks[]; .context == $c and .integration_id == $a))' > /dev/null \
@@ -96,7 +163,7 @@ rules)
   done ;;
 
 bypass)
-  me="$(gh api user --jq .login 2>/dev/null || echo '?')"
+  me="$(ghapi user --jq .login || echo '?')"
   can="$(api rulesets | jq -r '.[].id' | while read -r id; do api "rulesets/$id" | jq -r '.current_user_can_bypass // "unknown"'; done | sort -u | tr '\n' ' ')"
   case "$can" in
     "never ") ok "bypass: $me can never bypass the rules on main" ;;
@@ -134,8 +201,8 @@ secrets)
 # main, checked as locked-checks reads it
 runtime)
   rec="$(mktemp)"
-  if ! api "contents/.github/guard-data/runtime.txt?ref=main" | jq -r '.content // empty' | base64 --decode > "$rec" 2>/dev/null || [ ! -s "$rec" ]; then
-    bad "no .github/guard-data/runtime.txt on main: locked-checks won't run (README-GUARDS, 'Runtime record')"
+  if ! main_file .github/guard-data/runtime.txt > "$rec" 2>/dev/null || [ ! -s "$rec" ]; then
+    bad "no .github/guard-data/runtime.txt $at: locked-checks won't run (format: the header of runtime-check.sh)"
   elif line="$(bash "$here/runtime-check.sh" record "$rec")"; then
     ok "runtime record: $(printf '%s\n' "$line" | sed -n 's/^lang=//p') $(printf '%s\n' "$line" | sed -n 's/^version=//p') on $(printf '%s\n' "$line" | sed -n 's/^runner=//p')"
   else
@@ -147,8 +214,9 @@ runtime)
 # as test-lock reads it. No map is valid: every slice is then risky
 risk-map)
   map="$(mktemp)"
-  if ! api "contents/.github/guard-data/risk-map.txt?ref=main" | jq -r '.content // empty' | base64 --decode > "$map" 2>/dev/null || [ ! -s "$map" ]; then
-    ok "risk map: none on main, so every slice is risky and has its own plan PR"
+  if ! main_file .github/guard-data/risk-map.txt > "$map" 2>/dev/null || [ ! -s "$map" ]; then
+    if [ -n "$audit" ]; then reason="no risk map found; fine as a start once the guards are installed"; unk "risk map: none $at"
+    else ok "risk map: none on main, so every slice is risky and has its own plan PR"; fi
   else
     n=0; lines=0; badmap=0
     while IFS= read -r line || [ -n "$line" ]; do
@@ -160,7 +228,7 @@ risk-map)
         bad "risk map line $n is not '<DATA|ACCESS|SHARED> <path glob>': every one-PR slice fails until it is fixed"; badmap=1
       else lines=$((lines + 1)); fi
     done < "$map"
-    [ "$badmap" -eq 1 ] || ok "risk map: $lines path(s) on main"
+    [ "$badmap" -eq 1 ] || ok "risk map: $lines path(s) $at"
   fi
   rm -f "$map" ;;
 
@@ -171,6 +239,8 @@ workflow-runs)
   since="$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -v-7d +%Y-%m-%dT%H:%M:%SZ)"
   if ! runs="$(api "actions/runs?event=pull_request_target&created=>=$since&per_page=100")"; then
     bad "can't list the pull_request_target runs"; continue; fi
+  if [ -n "$audit" ] && [ "$(printf '%s' "$runs" | jq '.workflow_runs | length' 2>/dev/null)" = 0 ]; then
+    reason="no pull_request_target runs in the last 7 days"; unk "pull_request_target runs"; continue; fi
   # each workflow's latest run decides: an older blocked run fixed since is fine
   blocked="$(printf '%s' "$runs" | jq -r '[.workflow_runs | group_by(.name)[] | max_by(.created_at) | select(.conclusion == "startup_failure") | .name] | join(", ")')"
   [ -z "$blocked" ] && ok "pull_request_target runs: each workflow's latest run started" \
@@ -179,5 +249,11 @@ workflow-runs)
 *) bad "unknown section: $s" ;;
 esac; done
 
+if [ -n "$audit" ]; then
+  echo
+  echo "Audit: $oks OK, $problems PROBLEM, $unknowns UNKNOWN. A PROBLEM is a gap; UNKNOWN means this run could not read that setting."
+  echo "To close the gaps, follow the Install section: https://github.com/pyfork/doorman-loop#install"
+  exit 0
+fi
 [ "$problems" -eq 0 ] && echo "All guard settings OK." || echo "$problems problem(s)."
 [ "$problems" -eq 0 ]

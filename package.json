@@ -1,0 +1,8 @@
+{
+  "name": "doorman-loop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Guards for AI coding agents. `npx github:pyfork/doorman-loop audit` is a read-only check of the repository in the current directory.",
+  "license": "MIT",
+  "bin": { "doorman-loop": "bin/doorman-loop.sh" }
+}

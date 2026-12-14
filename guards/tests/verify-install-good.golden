@@ -1,0 +1,38 @@
+OK       on main: .github/workflows/slice-review.yml
+OK       on main: .github/workflows/test-lock.yml
+OK       on main: .github/workflows/daily-sweep.yml
+OK       on main: .github/workflows/main-tripwire.yml
+OK       on main: .github/scripts/test-lock.sh
+OK       on main: .github/scripts/daily-sweep.sh
+OK       on main: .github/scripts/runtime-check.sh
+OK       on main: .github/scripts/review-rounds.sh
+OK       on main: .github/scripts/text-only.sh
+OK       on main: .github/guard-data/expected-protection.json
+OK       CODEOWNERS: * @owner (no risk map on main, so every PR waits for the owner)
+OK       rule on main: deletion
+OK       rule on main: non_fast_forward
+OK       rule on main: pull request, 0 approvals, code-owner review
+OK       rule on main: stale approvals dismissed, last-push approval off
+OK       repository: auto-merge allowed
+OK       rule on main: squash merges only
+OK       repository: squash message is the PR description
+OK       saved copy of the rules matches main
+OK       rule on main: branches up to date
+OK       required check: slice-review from app 42
+OK       required check: test-lock from app 42
+OK       bypass: agent can never bypass the rules on main
+OK       environment 'reviewer': main only
+OK       repository variable: GUARD_OWNER_LOGIN
+OK       repository variable: GUARD_AGENT_LOGIN
+OK       repository variable: REVIEWER_APP_ID
+OK       repository variable: GUARD_KIT_OWNER
+OK       repository variable: GUARD_KIT_REPO
+OK       repository variable: GUARD_TEST_COMMAND
+OK       environment variable: REVIEWER_APP_CLIENT_ID
+OK       environment secret: REVIEWER_APP_PRIVATE_KEY
+OK       environment secret: CLAUDE_CODE_OAUTH_TOKEN
+OK       REVIEWER_APP_CLIENT_ID is not a secret
+OK       runtime record: python 3.10 on ubuntu-22.04
+OK       risk map: none on main, so every slice is risky and has its own plan PR
+OK       pull_request_target runs: each workflow's latest run started
+All guard settings OK.
