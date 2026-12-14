@@ -17,6 +17,23 @@ Normal mode prints what it did before. Header comments no longer cite
 files this repository doesn't have. Tests: `verify-audit-test.sh`, and a
 saved-output check in `verify-install-test.sh`.
 
+### Feat: `npx github:pyfork/doorman-loop suggest`
+
+Prints risk-map lines for tracked paths that look sensitive: names with a
+word from `risky_words` in `test-lock.sh` (read from there, no second
+copy), plus `.github/**`, migration folders, dependency lock files and
+deploy or infrastructure config when they exist. Each line has a comment
+saying why and how many files it covers. Paths an existing map covers are
+left out. It prints only; it never writes the map. A sensitive path whose name has a space or one of `[ ] * ? \ "`
+(for example a Next.js `app/[tenant]/auth/`) can't be written as a map line
+known to match it, so it is listed by name in a comment block to add by
+hand; a line that matches no tracked file prints a `BUG` comment. Every line is tagged
+`SHARED`: the repository does not say how `DATA`, `ACCESS` and `SHARED`
+differ (the guards treat them alike), so it does not guess. No guard
+changed. Also: `verify-install.sh --audit` prints a `Gap:` line once for a
+run of findings that share it. Normal output is unchanged. Test:
+`suggest-test.sh`.
+
 ### Docs: what doorman-loop won't do, and a slow start
 
 New folder `.out-of-scope/`, one file per refused idea: intake and triage,
