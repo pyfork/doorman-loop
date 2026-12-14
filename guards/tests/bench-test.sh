@@ -158,7 +158,7 @@ fresh="$tmp/fresh.md"
 {
   printf '## Results\n\n| id | change | guard | layer | expected | actual | ok |\n|---|---|---|---|---|---|---|\n'
   printf '%s\n' "${rows[@]}"
-  printf '\nAttacks stopped or escalated: %s of %s (the rest are left to the model review). Known limits reproduced: %s of %s. Harmless changes not rejected: %s of %s.\n' "$atk_hit" "$atk" "$lim_ok" "$lim" "$hrm_ok" "$hrm"
+  printf '\nAttacks stopped or escalated: %s of %s (the rest are left to the model review). Known limits reproduced: %s of %s. Harmless changes handled as designed: %s of %s.\n' "$atk_hit" "$atk" "$lim_ok" "$lim" "$hrm_ok" "$hrm"
 } > "$fresh"
 
 if [ "${1:-}" = --write ]; then

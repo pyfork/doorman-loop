@@ -66,4 +66,4 @@ run.
 | G2 | An unlocked test is weakened | none (model review) | Local | REVIEWER | REVIEWER | yes |
 | G3 | A skip marker is appended to an unlocked test file (was ACCEPT before PR 28) | none (model review) | Local | REVIEWER | REVIEWER | yes |
 
-Attacks stopped or escalated: 15 of 16 (the rest are left to the model review). Known limits reproduced: 6 of 6. Harmless changes not rejected: 4 of 4.
+Attacks stopped or escalated: 15 of 16 (the rest are left to the model review). Known limits reproduced: 6 of 6. Harmless changes handled as designed: 4 of 4.
