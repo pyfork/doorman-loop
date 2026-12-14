@@ -77,7 +77,7 @@ echo; echo "== On GitHub, for the owner (this command never runs these; each is 
 if [ -n "$slug" ]; then echo "Repository: $slug (from the origin remote)"; else echo "No github.com origin remote found: replace <owner>/<name> by hand."; fi
 echo "Order: step 1 first, then this repository's PR (README step 2) merges, then the rest."
 awk '/^## Remove it/ { f = 1; next } /^## / { f = 0 } f' "$pkg/README.md" | awk '
-  /^[0-9]+\. / { on = 1; skip = ($1 == "2.") } !on || skip { next } /^```/ { next } { sub(/[[:space:]]+$/, ""); print }' |
+  /^[0-9]+\. / { on = 1; skip = ($1 == "2.") } !on || skip { next } /^[[:space:]]*```/ { next } { sub(/[[:space:]]+$/, ""); print }' |
   cat -s | { if [ -n "$slug" ]; then sed "s#<owner>/<name>#$slug#g"; else cat; fi; }
 echo
 if [ "${#files[@]}" -gt 0 ]; then n="stage the deletion of the ${#files[@]} files above (git rm, nothing else): npx github:pyfork/doorman-loop uninstall --apply"; else n="there is nothing to stage"; fi
