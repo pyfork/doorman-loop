@@ -53,12 +53,16 @@ fetch them on every run, so a PR can't read them and tune itself to pass.
 
 In a project on GitHub. Each step is one section of `verify-install.sh`.
 
+Step 0, before the rest: start slow. Leave `risk-map.txt` out at first.
+With no map, every PR waits for the owner, so nothing merges itself. Add
+the map (step 2) once you have read enough PRs to trust the loop.
+
 1. Copy `guards/templates/.github` and `guards/templates/.claude` into the
    project, and `guards/hooks/pre-push` to `.git/hooks/pre-push`. Fill the
    `<owner-login>` blank in `.github/CODEOWNERS`. `screens.yml` is optional
    (UI screenshots).
 2. Add `.github/guard-data/runtime.txt`, the server's OS and language
-   version (format in `runtime-check.sh`). Optionally add `risk-map.txt`,
+   version (format in `runtime-check.sh`). Later (step 0), add `risk-map.txt`,
    one `<DATA|ACCESS|SHARED> <path glob>` per line. With no map, every PR
    waits for the owner.
 3. Create a GitHub App for the reviewer, and a `reviewer` environment open
@@ -101,5 +105,6 @@ Needs bash, git, jq, openssl and python3. No network.
 | `examples/reviewer-kit/` | a generic reviewer role and rules to copy into your private repository |
 
 What the guards stop, and how to report a hole: [SECURITY.md](SECURITY.md).
+What doorman-loop won't do, and why: [.out-of-scope/](.out-of-scope/README.md).
 
 MIT licensed.

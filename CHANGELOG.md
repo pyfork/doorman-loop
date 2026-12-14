@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+Changes from here on include ideas borrowed from
+[mattpocock/skills](https://github.com/mattpocock/skills). The tag `v0.1.0`
+marks doorman-loop's own design before them.
+
+### Docs: what doorman-loop won't do, and a slow start
+
+New folder `.out-of-scope/`, one file per refused idea: intake and triage,
+and a third fix round. The README's install gains step 0 (start with no
+risk map, so every PR waits for the owner). The PR template's Risk section
+asks whether the change is a one-way or a two-way door.
+
+## 0.1.0 (2026-12-14)
+
+doorman-loop's own design. Tag: `v0.1.0`.
+
 ### Feat: the example reviewer fails a PR that adds an id form with no glossary row
 
 New rule `8. Id forms are in the glossary` in the example kit, and a
