@@ -16,7 +16,8 @@ main="$1"; pr="$2"
 plan_paths='^(specs/|plans/|acceptance/|\.github/guard-data/locks/|\.github/guard-data/retro-log\.md$|README-brief-amended\.md$)'
 map="$main/.github/guard-data/risk-map.txt"
 
-files="$(git -C "$pr" diff --name-only origin/main...HEAD)"
+# --no-renames: a rename lists only the new path, so the old file's deletion went unseen
+files="$(git -C "$pr" diff --no-renames --name-only origin/main...HEAD)"
 [ -n "$files" ] || { echo OTHER; exit 0; }
 # here-strings, not pipes: grep -q stops early, and under pipefail the
 # writer's broken pipe on a long list read as "no match"
@@ -24,7 +25,7 @@ if ! grep -qvE "$plan_paths" <<< "$files"; then echo PLAN; exit 0; fi
 [ -f "$map" ] || { echo OTHER; exit 0; }
 globs="$(grep -vE '^[[:space:]]*(#|$)' "$map" | awk '{print ":(glob)" $2}')"
 # shellcheck disable=SC2086
-mapped="$(git -C "$pr" diff --name-only origin/main...HEAD -- $globs)"
+mapped="$(git -C "$pr" diff --no-renames --name-only origin/main...HEAD -- $globs)"
 if ! printf '%s\n' "$files" | grep -vE "$plan_paths" | grep -qvxF -- "$mapped"; then echo OWNED; exit 0; fi
 
 # Test files are never a chore: added lines in a test file can switch

@@ -93,5 +93,14 @@ expect "RISKY PATH: .github/guard-data/risk-map.txt is SHARED" "T27 the risk map
 new_main map; plan_commit; code_commit; mkdir -p .github/guard-data/locks-x; echo l > .github/guard-data/locks-x/a.lock; git add -A; git commit -qm x
 expect "RISKY PATH: .github/guard-data/locks-x/a.lock is SHARED" "T28 a look-alike folder locks-x/ stays risky"
 
+# a rename lists only the new path, so the old file's deletion went unseen
+new_main map; mkdir -p app/billing; git mv app/count.py app/billing/PayOut.py; git commit -qm x; expect "RISKY NAME: app/billing/PayOut.py" "T29 a risky-named file made by a rename, unmapped"
+new_main map; git mv app/count.py plans/moved.md; slice 2 none acceptance/s2.sh >> plans/wc-plan.md; echo 'exit 1' > acceptance/s2.sh; sha acceptance/s2.sh >> .github/guard-data/locks/wc-plan.lock; git add -A; git commit -qm plan; code_commit
+expect "PLAN COMMIT: .*also changes app/count.py" "T30 code moved into plans/ by a rename in the plan commit"
+new_main map; git mv app/count.py plans/moved.md; git commit -qm x
+expect "PLAN COMMIT: .*also changes app/count.py" "T31 a PR that only renames code into plans/ is not a plan PR"
+new_main map; plan_commit; code_commit; git mv plans/wc-plan.md plans/wc-plan2.md; git commit -qm x
+expect "PLAN CHANGE: plans/wc-plan.md loses or changes" "T32 a plan renamed away is a plan change"
+
 echo "Total: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

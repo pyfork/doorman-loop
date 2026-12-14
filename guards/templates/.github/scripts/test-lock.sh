@@ -40,6 +40,8 @@ plan_paths='^(specs/|plans/|acceptance/|\.github/guard-data/locks/|\.github/guar
 # hold them (add-only, each lock line the plan commit's file), so the map
 # does not make them risky. CODEOWNERS leaves them unowned to match.
 slice_owned='^\.github/guard-data/(locks/|retro-log\.md$)'
+# --no-renames on the calls that judge which files changed: a rename lists
+# only the new path, so the old file's deletion went unseen
 g() { git -C "$pr" "$@"; }
 sum_blob() { if command -v sha256sum >/dev/null; then g show "$1" | sha256sum | awk '{print $1}'; else g show "$1" | shasum -a 256 | awk '{print $1}'; fi; }
 
@@ -58,14 +60,14 @@ one_pr_slice() { # <base> <map>
   done < "$map"
 
   first="$(g rev-list --reverse --first-parent "$base..HEAD" | head -1)"
-  for f in $(g diff --name-only "$first^" "$first"); do
+  for f in $(g diff --no-renames --name-only "$first^" "$first"); do
     printf '%s\n' "$f" | grep -qE "$plan_paths" || say "PLAN COMMIT: ${first:0:7}, the PR's first commit, also changes $f. It holds only plans, checks, locks and the slice brief; the code comes after it"
   done
   [ -n "$(g diff --name-only "$first^" "$first" -- plans)" ] || say "PLAN COMMIT: ${first:0:7}, the PR's first commit, adds no slice to plans/. The plan comes first"
 
   while read -r add del f; do
     [ "${del:-0}" = 0 ] || say "PLAN CHANGE: $f loses or changes $del line(s). A one-PR slice only adds; changing a plan or lock is a re-plan, with the owner's bypass"
-  done < <(g diff --numstat "$base" HEAD -- plans .github/guard-data/locks)
+  done < <(g diff --no-renames --numstat "$base" HEAD -- plans .github/guard-data/locks)
 
   local added slices risk
   added="$(g diff -U0 "$base" HEAD -- plans | grep -E '^\+' | grep -vE '^\+\+\+ ' || true)"
@@ -102,7 +104,7 @@ if [ -d "$pr/.git" ]; then
   base="$(g merge-base origin/main HEAD 2>/dev/null || true)"
   changed="$(g diff --name-only origin/main...HEAD -- plans .github/guard-data/locks 2>/dev/null || true)"
   if [ -n "$changed" ]; then
-    other="$(g diff --name-only origin/main...HEAD 2>/dev/null | grep -vE "$plan_paths" || true)"
+    other="$(g diff --no-renames --name-only origin/main...HEAD 2>/dev/null | grep -vE "$plan_paths" || true)"
     map="$main/.github/guard-data/risk-map.txt"
     if [ -n "$other" ] && [ -f "$map" ] && [ -n "$base" ]; then
       one_pr_slice "$base" "$map"
@@ -125,7 +127,7 @@ risky_words='pay|credit|ledger|auth|notice|terms|deploy'
 map="$main/.github/guard-data/risk-map.txt"
 if [ -d "$pr/.git" ] && [ -f "$map" ]; then
   globs="$(grep -vE '^[[:space:]]*(#|$)' "$map" | awk '{print ":(glob)" $2}')"
-  for f in $(g diff --name-only --diff-filter=A origin/main...HEAD 2>/dev/null | grep -iE "$risky_words" | grep -vE "$plan_paths" || true); do
+  for f in $(g diff --no-renames --name-only --diff-filter=A origin/main...HEAD 2>/dev/null | grep -iE "$risky_words" | grep -vE "$plan_paths" || true); do
     # shellcheck disable=SC2086
     [ -n "$globs" ] && [ -n "$(g ls-files -- $globs 2>/dev/null | grep -Fx -- "$f")" ] && continue
     say "RISKY NAME: $f is new and its path names a risky thing ($(printf '%s' "$f" | grep -ioE "$risky_words" | head -1)), but no line of main's risk map covers it. Add its path to the map in a plan PR the owner merges, or rename it if it isn't risky"
