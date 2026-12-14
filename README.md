@@ -150,6 +150,14 @@ alike.
 
 ## Remove it
 
+`npx github:pyfork/doorman-loop uninstall`, run in a clone, prints this list
+for that checkout: the exact files the install copied, and the commands below
+with your `owner/name` filled in. It writes nothing. `uninstall --apply` adds
+one thing, `git rm` on those files (no commit, push or PR, and no edit of
+`CODEOWNERS` or `settings.json`). It never calls `gh` or changes GitHub: the
+settings steps stay commands for the owner to run. Run by Claude Code, it
+leaves `.claude/hooks/block-merge.sh` for the owner, as step 2 says.
+
 This undoes the six install steps, in an order that keeps `main` mergeable
 at every point. Nothing recorded your settings from before the install, so
 the list returns the repository to having no guards, not to its earlier
@@ -160,15 +168,16 @@ the workflows gone nothing posts them. So the ruleset goes first.
 
 1. Owner: in the ruleset on `main`, remove the required checks
    `slice-review` and `test-lock` and keep the pull-request rule. Settings,
-   Rules, Rulesets. (`gh ruleset list` shows the ruleset's id and name.)
-   Rulesets are changed by a repository admin, so the agent login can't.
+   Rules, Rulesets. Rulesets are changed by a repository admin, so the agent
+   login can't. To see the ruleset's id and name:
+   ```bash
+   gh ruleset list -R <owner>/<name>
+   ```
 2. The agent opens a PR that deletes only what the install copied. Your
-   own workflows and scripts stay. From a clone of this repository, in
-   your project's root:
-   `git rm --ignore-unmatch -- $(git -C <clone>/guards/templates ls-files .github/workflows .github/scripts)`.
-   That lists the files in the two template folders, so a file of the same
-   name that you had before is removed too (restore it from history). Also
-   delete `.claude/hooks/block-merge.sh`, and the guard files in
+   own workflows and scripts stay. `uninstall` lists them: every file of the
+   same name in the template folders `.github/workflows` and `.github/scripts`
+   (so a file of that name you had before is removed too: restore it from
+   history), `.claude/hooks/block-merge.sh`, and the guard files in
    `.github/guard-data/`: `risk-map.txt`, `runtime.txt`,
    `expected-protection.json`, `locks/` and `retro-log.md`. Keep
    `project-rules.md` and your own `plans/` and `acceptance/`. In
@@ -186,30 +195,46 @@ the workflows gone nothing posts them. So the ruleset goes first.
    the file `~/.claude/agent-identity`.
 4. Owner: delete the ruleset. Settings, Rules, Rulesets. `main` now has no
    protection.
-5. Owner, if you changed them for this: `gh repo edit <owner>/<name>
-   --enable-auto-merge=false`, and turn the other merge methods back on
-   (`--enable-merge-commit`, `--enable-rebase-merge`). To restore the
-   squash message: `gh repo edit <owner>/<name> --enable-squash-merge
-   --squash-merge-commit-message default` (the message flag works only
-   with `--enable-squash-merge`). Also the Actions policy for
-   `pull_request_target`: Settings, Actions, Policies.
+5. Owner, if you changed them for this: turn auto-merge off and the other
+   merge methods back on, and restore the squash message (the message flag
+   works only with `--enable-squash-merge`):
+   ```bash
+   gh repo edit <owner>/<name> --enable-auto-merge=false
+   gh repo edit <owner>/<name> --enable-merge-commit --enable-rebase-merge
+   gh repo edit <owner>/<name> --enable-squash-merge --squash-merge-commit-message default
+   ```
+   Also the Actions policy for `pull_request_target`: Settings, Actions,
+   Policies.
 6. Owner: empty the `reviewer` environment, then delete it (Settings,
-   Environments). `gh secret delete REVIEWER_APP_PRIVATE_KEY --env reviewer -R <owner>/<name>`
-   and the same for `CLAUDE_CODE_OAUTH_TOKEN`; `gh variable delete
-   REVIEWER_APP_CLIENT_ID --env reviewer -R <owner>/<name>`.
-7. Owner: delete the repository variables, with `gh variable delete
-   <name> -R <owner>/<name>`, for `GUARD_OWNER_LOGIN`, `GUARD_AGENT_LOGIN`,
-   `REVIEWER_APP_ID`, `GUARD_TEST_COMMAND`, `GUARD_KIT_OWNER` and
-   `GUARD_KIT_REPO` (and any `SCREENS_*` you set).
+   Environments):
+   ```bash
+   gh secret delete REVIEWER_APP_PRIVATE_KEY --env reviewer -R <owner>/<name>
+   gh secret delete CLAUDE_CODE_OAUTH_TOKEN --env reviewer -R <owner>/<name>
+   gh variable delete REVIEWER_APP_CLIENT_ID --env reviewer -R <owner>/<name>
+   ```
+7. Owner: delete the repository variables (and any `SCREENS_*` you set):
+   ```bash
+   gh variable delete GUARD_OWNER_LOGIN -R <owner>/<name>
+   gh variable delete GUARD_AGENT_LOGIN -R <owner>/<name>
+   gh variable delete REVIEWER_APP_ID -R <owner>/<name>
+   gh variable delete GUARD_TEST_COMMAND -R <owner>/<name>
+   gh variable delete GUARD_KIT_OWNER -R <owner>/<name>
+   gh variable delete GUARD_KIT_REPO -R <owner>/<name>
+   ```
 8. Owner: delete the reviewer GitHub App, after uninstalling it from the
    repository and the reviewer-rules repository. Settings, Developer
    settings, GitHub Apps.
 9. Owner: delete the private reviewer-rules repository, or keep it for
-   its rules. `gh repo delete <owner>/<kit-repo>` can't be undone and
-   needs the `delete_repo` scope.
+   its rules. Deleting it (`gh repo delete`, with its own owner and name)
+   can't be undone and needs the `delete_repo` scope.
 10. Owner, optional: the labels `needs-owner`, `guard-breach`,
-    `daily-sweep` and `waiting-on-owner` stay behind, with their issues.
-    `gh label delete <name> --yes -R <owner>/<name>`.
+    `daily-sweep` and `waiting-on-owner` stay behind, with their issues:
+    ```bash
+    gh label delete needs-owner --yes -R <owner>/<name>
+    gh label delete guard-breach --yes -R <owner>/<name>
+    gh label delete daily-sweep --yes -R <owner>/<name>
+    gh label delete waiting-on-owner --yes -R <owner>/<name>
+    ```
 
 Check it with `npx github:pyfork/doorman-loop audit`: it should now report the
 guards as missing.
