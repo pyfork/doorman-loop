@@ -258,6 +258,7 @@ Needs bash, git, jq, openssl and python3. No network.
 | `examples/reviewer-kit/` | a generic reviewer role and rules to copy into your private repository |
 
 What the guards stop, and how to report a hole: [SECURITY.md](SECURITY.md).
+Which changes they accept, reject and escalate, case by case: [BENCHMARK.md](BENCHMARK.md).
 What doorman-loop won't do, and why: [.out-of-scope/](.out-of-scope/README.md).
 
 MIT licensed.

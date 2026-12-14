@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Feat: an adversarial benchmark
+
+[BENCHMARK.md](BENCHMARK.md) lists changes with the outcome each should get
+(accept, reject, escalate, or left to the model review), including the cases
+doorman-loop is expected to miss. `guards/tests/bench-test.sh` runs the real
+`test-lock.sh` and `pr-lane.sh` on fixture repos, models GitHub's ruleset and
+`CODEOWNERS` in one function, and fails if the table in `BENCHMARK.md` or any
+actual outcome differs from the expected one. No network, no secrets.
+
 ### Fix: test-file PRs get the model review
 
 The chore lane (no model review, passes on a green test command) is now
