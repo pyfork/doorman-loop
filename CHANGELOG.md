@@ -10,6 +10,15 @@ new test files were also a chore, but added lines in a test file can switch
 tests off or patch product code. Projects that installed the kit should
 re-copy `pr-lane.sh` and `slice-review.yml`.
 
+### Fix: a rename no longer hides the old file from a guard
+
+`git diff --name-only` lists only the new path of a rename, so renaming a
+test file to `CHANGELOG.md` read as a chore, and moving code into `plans/`
+or to a risky-sounding name slipped past `test-lock.sh`. `pr-lane.sh` and
+`test-lock.sh` now diff with `--no-renames`, and `daily-sweep.sh` lists a
+renamed file's old path too. Projects that installed the kit should
+re-copy `pr-lane.sh`, `test-lock.sh` and `daily-sweep.sh`.
+
 ## 0.2.0 (2026-12-14)
 
 Tag: `v0.2.0`. Everything in this release came after doorman-loop's own

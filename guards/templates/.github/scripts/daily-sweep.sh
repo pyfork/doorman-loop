@@ -121,7 +121,7 @@ for pr in $(gh api "repos/$repo/pulls?state=closed&sort=updated&direction=desc&p
       --jq "[.check_runs[] | select(.app.id == $app and .conclusion == \"success\" and .completed_at <= \"$merged\")] | length")"
     [ "$ok" -gt 0 ] || missing="$missing $chk"
   done
-  all="$(gh api "repos/$repo/pulls/$pr/files?per_page=100" --paginate --jq '.[].filename')"
+  all="$(gh api "repos/$repo/pulls/$pr/files?per_page=100" --paginate --jq '.[] | .filename, (.previous_filename // empty)')"
   if [ -n "$missing" ] && [ -n "$all" ] && ! grep -qvE "$plan_paths" <<< "$all"; then
     approvals="$approvals- #$pr $title: $(printf '%s' "$all" | tr '\n' ' ')"$'\n'
     continue
