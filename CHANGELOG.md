@@ -24,7 +24,10 @@ word from `risky_words` in `test-lock.sh` (read from there, no second
 copy), plus `.github/**`, migration folders, dependency lock files and
 deploy or infrastructure config when they exist. Each line has a comment
 saying why and how many files it covers. Paths an existing map covers are
-left out. It prints only; it never writes the map. Every line is tagged
+left out. It prints only; it never writes the map. A sensitive path whose name has a space or one of `[ ] * ? \ "`
+(for example a Next.js `app/[tenant]/auth/`) can't be written as a map line
+known to match it, so it is listed by name in a comment block to add by
+hand; a line that matches no tracked file prints a `BUG` comment. Every line is tagged
 `SHARED`: the repository does not say how `DATA`, `ACCESS` and `SHARED`
 differ (the guards treat them alike), so it does not guess. No guard
 changed. Also: `verify-install.sh --audit` prints a `Gap:` line once for a
