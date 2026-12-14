@@ -30,8 +30,8 @@ lane() { # lane <want> <name>
 }
 commit() { git add -A; git commit -qm x; }
 
-new_main; echo 'def test_b(): pass' >> tests/test_a.py; echo '- x' >> CHANGELOG.md; commit; lane CHORE "L1 lines added to a test case and CHANGELOG: chore"
-new_main; echo 'def test_c(): pass' > tests/test_new.py; commit; lane CHORE "L2 a new test file: chore"
+new_main; echo 'def test_b(): pass' >> tests/test_a.py; echo '- x' >> CHANGELOG.md; commit; lane OTHER "L1 lines added to a test plus CHANGELOG: not a chore"
+new_main; echo 'def test_c(): pass' > tests/test_new.py; commit; lane OTHER "L2 a new test file: not a chore"
 new_main; echo 'def test_a(): assert 1' > tests/test_a.py; commit; lane OTHER "L3 a test loses a line: not a chore"
 new_main; echo h2 >> tests/support.py; commit; lane OTHER "L4 a test helper (support.py) changes: not a chore"
 new_main; echo 'def test_m(): pass' > tests/test_money.py; commit; lane OWNED "L5 only a test file in the risk map: owned by the owner, not a chore"
@@ -49,6 +49,10 @@ new_main; echo 'def test_b(): pass' >> tests/test_a.py; echo m2 >> migrations.tx
 # kit-keeper-Opus5.5-agent, 2026-11-29: a long file list. A piped grep -q
 # stopped at app/ while printf still wrote, and pipefail read that as PLAN
 new_main; echo c2 >> app/count.py; mkdir -p plans/many; for i in $(seq 4000); do : > "plans/many/plan-file-number-$i.md"; done; commit; lane OTHER "L16 code plus 4000 plan files: other, not plan"
+
+new_main; echo '- x' >> CHANGELOG.md; commit; lane CHORE "L17 CHANGELOG only: chore"
+new_main; echo 'import pytest; pytestmark = pytest.mark.skip' >> tests/test_a.py; commit; lane OTHER "L18 skip marker appended to a test file: not a chore"
+new_main; printf 'import app.count as c\nc.total = lambda: 0\ndef test_x(): pass\n' > tests/test_new.py; commit; lane OTHER "L19 new test file patches product code at import: not a chore"
 
 # owner-call.sh
 call() { # call <want 0|1> <name> <lane> <reviews json> [labels]

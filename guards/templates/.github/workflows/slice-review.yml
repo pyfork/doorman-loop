@@ -441,8 +441,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # kit-reviewer-Opus5.5-agent, 2026-11-01: a chore (test cases
-      # that only gain lines, CHANGELOG.md, nothing in the risk map) gets no
+      # kit-reviewer-Opus5.5-agent, 2026-11-01: a chore (CHANGELOG.md
+      # only, nothing in the risk map) gets no
       # model review: a green suite passes it. A script decides the lane
       - name: Which lane
         id: lane
@@ -736,7 +736,7 @@ jobs:
           LANE: ${{ steps.lane.outputs.lane }}
         run: |
           if [ "$LANE" = CHORE ]; then
-            if grep -q '^PASS: ' review-checks/results.txt 2>/dev/null; then v=PASS; why="Chore lane: test cases that only gain lines and CHANGELOG.md, nothing in the risk map, and the test command passed. No model review."
+            if grep -q '^PASS: ' review-checks/results.txt 2>/dev/null; then v=PASS; why="Chore lane: only CHANGELOG.md changed, nothing in the risk map, and the test command passed. No model review."
             else v=FAIL; why="Chore lane: the test command did not pass (see the locked-checks results). Fix it on the branch."; fi
             echo "result=$(jq -nc --arg v "$v" --arg w "$why" '{verdict:$v, report:$w, findings:[]}')" >> "$GITHUB_OUTPUT"
             echo "decision=$(jq -nc --arg v "$v" --arg w "$why" '{pass:($v == "PASS"), owner:false, why:$w, unsolved:[], record:null}')" >> "$GITHUB_OUTPUT"

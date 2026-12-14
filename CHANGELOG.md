@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fix: test-file PRs get the model review
+
+The chore lane (no model review, passes on a green test command) is now
+`CHANGELOG.md` only. Before, PRs that only added lines to test files or added
+new test files were also a chore, but added lines in a test file can switch
+tests off or patch product code. Projects that installed the kit should
+re-copy `pr-lane.sh` and `slice-review.yml`.
+
 ## 0.2.0 (2026-12-14)
 
 Tag: `v0.2.0`. Everything in this release came after doorman-loop's own

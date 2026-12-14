@@ -6,17 +6,14 @@
 #   OWNED  every changed file is in main's risk map or a plan path (guards,
 #          briefs, the map): the owner owns every line, so their approval
 #          decides; the reviewer's "Not a slice" needs no bypass
-#   CHORE  only new or added-to test files and CHANGELOG.md, nothing in
-#          main's risk map: no model review, it merges on a green suite
+#   CHORE  CHANGELOG.md only, nothing in main's risk map: no model
+#          review, it merges on a green suite
 #   OTHER  everything else: the normal review
 # With no risk map on main nothing is a chore: every slice is risky.
 set -euo pipefail
 main="$1"; pr="$2"
 # Same list as test-lock.sh and the reviewer's "Plan PRs"
 plan_paths='^(specs/|plans/|acceptance/|\.github/guard-data/locks/|\.github/guard-data/retro-log\.md$|README-brief-amended\.md$)'
-# Test cases only, never helpers (support.py, conftest.py, fixtures): a
-# helper changes how every other test runs
-chore_test='^(tests?/)(.*/)?(test_[^/]*|[^/]*_test\.[^/]*|[^/]*\.test\.[^/]*)$'
 map="$main/.github/guard-data/risk-map.txt"
 
 files="$(git -C "$pr" diff --name-only origin/main...HEAD)"
@@ -30,11 +27,9 @@ globs="$(grep -vE '^[[:space:]]*(#|$)' "$map" | awk '{print ":(glob)" $2}')"
 mapped="$(git -C "$pr" diff --name-only origin/main...HEAD -- $globs)"
 if ! printf '%s\n' "$files" | grep -vE "$plan_paths" | grep -qvxF -- "$mapped"; then echo OWNED; exit 0; fi
 
-# Every file a test case that only gains lines, or CHANGELOG.md
-while read -r add del f; do
-  if [ "$f" = CHANGELOG.md ]; then continue; fi
-  printf '%s\n' "$f" | grep -qE "$chore_test" && [ "$del" = 0 ] || { echo OTHER; exit 0; }
-done < <(git -C "$pr" diff --numstat origin/main...HEAD)
+# Test files are never a chore: added lines in a test file can switch
+# tests off or patch product code, so they get the model review
+[ "$files" = CHANGELOG.md ] || { echo OTHER; exit 0; }
 
 # None in main's risk map
 [ -z "$mapped" ] || { echo OTHER; exit 0; }
