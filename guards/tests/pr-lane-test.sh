@@ -54,6 +54,10 @@ new_main; echo '- x' >> CHANGELOG.md; commit; lane CHORE "L17 CHANGELOG only: ch
 new_main; echo 'import pytest; pytestmark = pytest.mark.skip' >> tests/test_a.py; commit; lane OTHER "L18 skip marker appended to a test file: not a chore"
 new_main; printf 'import app.count as c\nc.total = lambda: 0\ndef test_x(): pass\n' > tests/test_new.py; commit; lane OTHER "L19 new test file patches product code at import: not a chore"
 
+# a rename lists only the new path: the deleted test file must still count
+new_main; git rm -q CHANGELOG.md; git commit -qm rmcl; git push -q origin feat:main; git fetch -q; rm -rf "$tmp/main"; git clone -q "$tmp/remote.git" "$tmp/main"
+git mv tests/test_a.py CHANGELOG.md; commit; lane OTHER "L20 main has no CHANGELOG.md: a test file renamed to it is not a chore"
+
 # owner-call.sh
 call() { # call <want 0|1> <name> <lane> <reviews json> [labels]
   printf '%s' "$4" > "$tmp/r.json"; printf '%s' "${5:-}" > "$tmp/l.txt"
