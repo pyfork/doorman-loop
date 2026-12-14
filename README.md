@@ -46,8 +46,11 @@ fetch them on every run, so a PR can't read them and tune itself to pass.
 
 - [heavy-light](https://github.com/pyfork/heavy-light), a design system: the
   light install (`screens`, the risk map, `CODEOWNERS`, a ruleset on `main`).
-- The full loop was built and proven on a private test repository: 177 PRs,
-  including changes made to fail on purpose.
+- [BENCHMARK.md](BENCHMARK.md) lists the changes the guards accept, reject and
+  escalate: locked tests and plans, guard edits, the risk map, renames, the
+  review loop, the agent hook and known limits. Run it with
+  `npx github:pyfork/doorman-loop bench`, or `bash guards/tests/bench-test.sh`
+  in a clone.
 
 ## Install
 
@@ -258,7 +261,6 @@ Needs bash, git, jq, openssl and python3. No network.
 | `examples/reviewer-kit/` | a generic reviewer role and rules to copy into your private repository |
 
 What the guards stop, and how to report a hole: [SECURITY.md](SECURITY.md).
-Which changes they accept, reject and escalate, case by case: [BENCHMARK.md](BENCHMARK.md).
 What doorman-loop won't do, and why: [.out-of-scope/](.out-of-scope/README.md).
 
 MIT licensed.

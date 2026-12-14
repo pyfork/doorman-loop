@@ -2,11 +2,18 @@
 
 ## Unreleased
 
+### Feat: ten more benchmark cases
+
+`BENCHMARK.md` gains cases for re-sealed lock lines, a locked data file, plans
+changed together with code, a one-PR slice with a risky class, review findings
+that cite a rule by a plain line or under two section names, and an edited
+shared test helper. The README points to it.
+
 ### Feat: the benchmark covers the review loop, the agent hook and renames
 
 `BENCHMARK.md` now has the review loop (canned reviewer and judge answers
 through `review-rounds.sh`), the agent hook `block-merge.sh`, more known limits,
-and the rename cases that PR 30 closed. `npx github:pyfork/doorman-loop bench`
+and renames. `npx github:pyfork/doorman-loop bench`
 runs it.
 
 ### Feat: an adversarial benchmark
