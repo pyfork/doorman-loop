@@ -53,6 +53,21 @@ fetch them on every run, so a PR can't read them and tune itself to pass.
 
 In a project on GitHub. Each step is one section of `verify-install.sh`.
 
+Try the audit first. It changes nothing and installs nothing; it reads your
+repository's settings and says what an agent could do unchecked. Run it in
+a clone (needs bash, git, jq, python3, and `gh` for the GitHub settings):
+
+```sh
+npx github:pyfork/doorman-loop audit
+```
+
+```
+PROBLEM  no .github/CODEOWNERS in this checkout
+         Gap: an agent could merge changes to risky paths with no owner review
+UNKNOWN  can't read the rules on main (can't tell: no gh login)
+         Gap: an agent could change or merge to main without the checks
+```
+
 Step 0, before the rest: start slow. Leave `risk-map.txt` out at first.
 With no map, every PR waits for the owner, so nothing merges itself. Add
 the map (step 2) once you have read enough PRs to trust the loop.

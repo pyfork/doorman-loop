@@ -61,6 +61,8 @@ run() { FIXTURES="$1" GH_REPO=o/r PATH="$work/bin:$PATH" bash "$script" > "$work
 
 # T1: a correct install passes
 good "$work/t1"; if run "$work/t1"; then echo "PASS T1 correct install: all OK"; else echo "FAIL T1 correct install"; cat "$work/out"; fails=1; fi
+# normal mode prints exactly what it printed before --audit existed
+if diff -u guards/tests/verify-install-good.golden "$work/out" > "$work/diff"; then echo "PASS T1 normal-mode output unchanged"; else echo "FAIL T1 normal-mode output changed"; cat "$work/diff"; fails=1; fi
 
 # T2..: one slip each must exit 1 and name it
 slip() { # slip <id> <expected text> <shell that breaks the fixture in $d>

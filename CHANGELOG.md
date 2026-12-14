@@ -6,6 +6,17 @@ Changes from here on include ideas borrowed from
 [mattpocock/skills](https://github.com/mattpocock/skills). The tag `v0.1.0`
 marks doorman-loop's own design before them.
 
+### Feat: a read-only audit, `npx github:pyfork/doorman-loop audit`
+
+`verify-install.sh --audit` runs the same checks on a repository that may
+have nothing installed. Each line is OK, PROBLEM or UNKNOWN (no `gh` login,
+no network, or a setting the login can't read), and says what the gap lets
+an agent do. It writes nothing and exits 0. New root `package.json`
+(private, no dependencies) and `bin/doorman-loop.sh` give the one command.
+Normal mode prints what it did before. Header comments no longer cite
+files this repository doesn't have. Tests: `verify-audit-test.sh`, and a
+saved-output check in `verify-install-test.sh`.
+
 ### Docs: what doorman-loop won't do, and a slow start
 
 New folder `.out-of-scope/`, one file per refused idea: intake and triage,
