@@ -68,6 +68,19 @@ UNKNOWN  can't read the rules on main (can't tell: no gh login)
          Gap: an agent could change or merge to main without the checks
 ```
 
+The risk map is the one file you write by hand. To get a start, run
+`npx github:pyfork/doorman-loop suggest` in the clone. It reads the tracked
+file names, prints map lines for paths that look sensitive, and writes
+nothing (so an agent can't loosen its own gate with it):
+
+```
+# folder named like a risky thing (auth); covers 2 tracked file(s)
+SHARED  app/auth/**
+# database migrations: one-way changes to stored data; covers 1 tracked file(s)
+SHARED  db/migrations/**
+# These are suggestions, not a full list. A missed path is worse than an extra one:
+```
+
 Step 0, before the rest: start slow. Leave `risk-map.txt` out at first.
 With no map, every PR waits for the owner, so nothing merges itself. Add
 the map (step 2) once you have read enough PRs to trust the loop.

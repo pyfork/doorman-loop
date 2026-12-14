@@ -42,9 +42,11 @@ if [ -n "$audit" ]; then
 fi
 # audit: a failed GitHub read (not a plain 404) turns every line until the next read into UNKNOWN
 take_err() { reason=""; [ -s "$errf" ] && reason="$(sed -n 1p "$errf")"; [ -n "$reason" ]; }
-gap() { [ -n "$audit" ] && [ -n "$why" ] && echo "         Gap: $why"; return 0; }
+# audit: a run of findings that share a gap prints it once, under the first
+lastgap=""
+gap() { [ -n "$audit" ] && [ -n "$why" ] && [ "$why" != "$lastgap" ] && { echo "         Gap: $why"; lastgap="$why"; }; return 0; }
 unk() { m="${1%% (*}"; m="${m% is missing*}"; echo "UNKNOWN  $m (can't tell: $reason)"; gap; unknowns=$((unknowns + 1)); }
-ok()  { if [ -n "$audit" ] && take_err; then unk "$1"; else echo "OK       $1"; oks=$((oks + 1)); fi; }
+ok()  { if [ -n "$audit" ] && take_err; then unk "$1"; else echo "OK       $1"; oks=$((oks + 1)); lastgap=""; fi; }
 bad() { if [ -n "$audit" ] && take_err; then unk "$1"; else echo "PROBLEM  $1"; gap; problems=$((problems + 1)); fi; }
 ghapi() {
   if [ -z "$audit" ]; then gh api "$@" 2>/dev/null; return; fi
