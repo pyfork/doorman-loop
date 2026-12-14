@@ -37,6 +37,12 @@ ln -s "$root/bin/doorman-loop.sh" "$work/shim"
 check "A3 entry script via symlink runs the audit" 'grep -q "^Audit: " "$work/out"'
 bash "$root/bin/doorman-loop.sh" > "$work/out" 2>&1; rc=$?
 check "A3 entry script without a command: usage, exit 2" '[ "$rc" -eq 2 ] && grep -q Usage "$work/out"'
+check "A3 usage lists bench" 'grep -q "doorman-loop bench" "$work/out"'
+# A4: `bench` runs the benchmark script of the package, with the arguments
+mkdir -p "$work/pkg/bin" "$work/pkg/guards/tests"; cp "$root/bin/doorman-loop.sh" "$work/pkg/bin/"
+printf '#!/usr/bin/env bash\necho "bench ran $*"\n' > "$work/pkg/guards/tests/bench-test.sh"
+bash "$work/pkg/bin/doorman-loop.sh" bench --write > "$work/out" 2>&1
+check "A4 bench runs guards/tests/bench-test.sh with its arguments" 'grep -qx "bench ran --write" "$work/out"'
 
 [ "$fails" -eq 0 ] && echo "verify-audit-test: all passed" || echo "verify-audit-test: FAILED"
 [ "$fails" -eq 0 ]

@@ -15,5 +15,6 @@ case "${1:-}" in
   audit) shift; exec bash "$pkg/guards/templates/.github/scripts/verify-install.sh" --audit "$@" ;;
   suggest) shift; exec bash "$pkg/bin/suggest-risk-map.sh" "$@" ;;
   uninstall) shift; exec bash "$pkg/bin/uninstall.sh" "$@" ;;
-  *) printf '%s\n' "Usage: doorman-loop audit [-h]   check the guard setup (read-only; needs bash, git, jq, python3, and gh for the GitHub checks)" "       doorman-loop suggest      print risk-map lines for sensitive-looking paths (read-only; needs bash and git)" "       doorman-loop uninstall [--apply]   print the removal plan (writes nothing; never calls gh); --apply stages the deletion of the copied files with git rm, no commit (needs bash and git)" >&2; exit 2 ;;
+  bench) shift; exec bash "$pkg/guards/tests/bench-test.sh" "$@" ;;
+  *) printf '%s\n' "Usage: doorman-loop audit [-h]   check the guard setup (read-only; needs bash, git, jq, python3, and gh for the GitHub checks)" "       doorman-loop suggest      print risk-map lines for sensitive-looking paths (read-only; needs bash and git)" "       doorman-loop uninstall [--apply]   print the removal plan (writes nothing; never calls gh); --apply stages the deletion of the copied files with git rm, no commit (needs bash and git)" "       doorman-loop bench        run the adversarial benchmark on fixture repos and check BENCHMARK.md (needs bash, git, jq, openssl and python3; no network)" >&2; exit 2 ;;
 esac

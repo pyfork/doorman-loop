@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Feat: the benchmark covers the review loop, the agent hook and renames
+
+`BENCHMARK.md` now has the review loop (canned reviewer and judge answers
+through `review-rounds.sh`), the agent hook `block-merge.sh`, more known limits,
+and the rename cases that PR 30 closed. `npx github:pyfork/doorman-loop bench`
+runs it.
+
 ### Feat: an adversarial benchmark
 
 [BENCHMARK.md](BENCHMARK.md) lists changes with the outcome each should get
