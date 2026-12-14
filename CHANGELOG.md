@@ -2,9 +2,13 @@
 
 ## Unreleased
 
-Changes from here on include ideas borrowed from
-[mattpocock/skills](https://github.com/mattpocock/skills). The tag `v0.1.0`
-marks doorman-loop's own design before them.
+## 0.2.0 (2026-12-14)
+
+Tag: `v0.2.0`. Everything in this release came after doorman-loop's own
+design (tag `v0.1.0`). It includes ideas borrowed from
+[mattpocock/skills](https://github.com/mattpocock/skills), and the three
+commands that make the guard easier to try and to leave: `audit`, `suggest`
+and `uninstall`.
 
 ### Feat: `npx github:pyfork/doorman-loop uninstall`
 
