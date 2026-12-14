@@ -114,6 +114,93 @@ the map (step 2) once you have read enough PRs to trust the loop.
 Optional, once per device: `guards/templates/device/agent-identity.sh` as a
 Claude Code hook, so agent commits carry the agent login.
 
+## Use one guard, or all of them
+
+Most guards lean on each other, and `verify-install.sh` expects the full
+install (it prints PROBLEM for whatever you left out). This is what each
+one does alone. **On GitHub** means the setting or check blocks the merge
+and nobody on the agent's machine can skip it. **Warning** means it runs
+on a machine you don't control from GitHub and can be skipped
+([SECURITY.md](SECURITY.md)).
+
+| Guard | Needs | Stops, alone | Does not stop, alone |
+|---|---|---|---|
+| Ruleset on `main` with `CODEOWNERS` and the risk map | GitHub settings only: the ruleset (no deletion, no force push, pull request with code-owner review, stale approvals dismissed), the owner's login, one `CODEOWNERS` line per map line | On GitHub: a push straight to `main`; a PR on a mapped path merging without the owner's approval (with no map, every PR waits) | A change in an unmapped path: it merges with no review and no check. The owner's bypass |
+| `main-tripwire` | Nothing | Nothing. After a push to `main` that came from no merged PR, it opens a `guard-breach` issue | The push itself: it tells you afterwards |
+| `daily-sweep`, `scan-locks.py` | Variables `GUARD_OWNER_LOGIN` and `REVIEWER_APP_ID`, and `expected-protection.json`. Runs without the app, but reports the missing `reviewer` environment and unsigned PRs every day | Nothing. A daily issue on rule drift, direct pushes, and vulnerabilities published after a lock merged | Any merge: it reads after the fact |
+| `test-lock` (with `pr-lane.sh`) | The reviewer app; the `reviewer` environment with the app's key; a ruleset that requires the check from the app; plans with locked checks | On GitHub: a PR that changes or deletes a locked check; a new file named like `auth` outside the map | Anything not locked. A PR's code is never run or reviewed |
+| `slice-review` (with `review-rounds.sh`, `runtime-check.sh`, `text-only.sh`) | All of `test-lock`'s needs, plus the Claude token, `runtime.txt`, the test command, and the private reviewer-rules repository | On GitHub: a PR whose locked checks fail on the production runtime, or that the reviewer fails on a rule; two fix rounds, then the owner | A weakened locked test: that is `test-lock`'s job |
+| `owner-review`, `owner-approval` | The reviewer app, and the two checks above. They can't run alone | Nothing. On the owner's approval they turn the two checks green, for a plan PR, a PR of owner-owned files, or one the loop sent to the owner | Alone, only plan and owner-owned PRs get the two checks; every other PR never gets them and can't merge |
+| `pre-push` hook | A copy in `.git/hooks/` on each clone, and `.git/info/private-strings` (without it every push is refused) | Warning: a push with `docs/` or `CLAUDE*.md` files, or a private string, in a commit, a file name or the branch name | `git push --no-verify`, or a clone without the hook. It never looks at `main`: that is the ruleset's job |
+| `block-merge.sh` with `.claude/settings.json` | Claude Code in the project | Warning: in Claude Code's Bash tool, a `git push` naming `main`, `git merge`, `gh pr merge` without `--auto` or with `--admin`, and shell writes to the hook and its settings | Another agent, a human, Claude Code's own file-edit tools (the hook matches Bash only), or a command shape its patterns miss |
+| `agent-identity.sh` (device hook) | Once per device in `~/.claude/settings.json`, and `~/.claude/agent-identity` (missing or empty, it refuses every commit) | Warning: an agent commit under any other identity | The same commit made anywhere else. Nothing on GitHub checks it |
+| `screens` (optional) | `acceptance/screens/pages.txt` and Playwright | A red job when a stand-in page differs from its baseline | A merge: it isn't a required check, and it runs the PR's own copy of the workflow, so a PR can edit it |
+
+The smallest set that gives a real guarantee without the reviewer app is
+the first row: the ruleset, `CODEOWNERS` and the risk map. GitHub then
+blocks a direct push and holds every mapped path for the owner. It leaves
+open every unmapped path, locked tests, and any review of the code. Add
+`main-tripwire` to be told if someone bypasses it. Don't require
+`slice-review` or `test-lock` in that ruleset without the app: only the
+app can post them, so no PR would merge.
+
+The risk-map tags `DATA`, `ACCESS` and `SHARED` are labels for the owner.
+The guards check that a line starts with one of the three and treat them
+alike.
+
+## Remove it
+
+This undoes the six install steps, in an order that keeps `main` mergeable
+at every point. Nothing recorded your settings from before the install, so
+the list returns the repository to having no guards, not to its earlier
+state. The guard files sit on protected paths, so removing them is a pull
+request the owner merges. Delete the workflows before relaxing the ruleset
+and `main` is stuck: `slice-review` and `test-lock` are required, and with
+the workflows gone nothing posts them. So the ruleset goes first.
+
+1. Owner: in the ruleset on `main`, remove the required checks
+   `slice-review` and `test-lock` and keep the pull-request rule. Settings,
+   Rules, Rulesets. (`gh ruleset list` shows the ruleset's id and name.)
+   Rulesets are changed by a repository admin, so the agent login can't.
+2. The agent opens a PR that deletes what step 1 of the install copied:
+   `.github/workflows/`, `.github/scripts/`, `.github/CODEOWNERS`,
+   `.github/guard-data/`, `.claude/hooks/block-merge.sh` and
+   `.claude/settings.json` (only its hook entry, if the file was yours).
+   The hook refuses the agent's own `rm` of its hook and settings, so the
+   owner deletes those two. Keep your own `plans/` and `acceptance/`. The
+   owner approves and merges.
+3. Owner: on every clone, `rm .git/hooks/pre-push` (and
+   `.git/info/private-strings`, if you made it for this). On each device
+   with the device hook, delete its entry in `~/.claude/settings.json` and
+   the file `~/.claude/agent-identity`.
+4. Owner: delete the ruleset. Settings, Rules, Rulesets. `main` now has no
+   protection.
+5. Owner, if you changed them for this: `gh repo edit <owner>/<name>
+   --enable-auto-merge=false`, and turn the other merge methods back on
+   (`--enable-merge-commit`, `--enable-rebase-merge`, and for squash
+   `--squash-merge-commit-message default`). Also the Actions policy for
+   `pull_request_target`: Settings, Actions, Policies.
+6. Owner: empty the `reviewer` environment, then delete it (Settings,
+   Environments). `gh secret delete REVIEWER_APP_PRIVATE_KEY --env reviewer`
+   and the same for `CLAUDE_CODE_OAUTH_TOKEN`; `gh variable delete
+   REVIEWER_APP_CLIENT_ID --env reviewer`.
+7. Owner: delete the repository variables, with `gh variable delete
+   <name> -R <owner>/<name>`, for `GUARD_OWNER_LOGIN`, `GUARD_AGENT_LOGIN`,
+   `REVIEWER_APP_ID`, `GUARD_TEST_COMMAND`, `GUARD_KIT_OWNER` and
+   `GUARD_KIT_REPO` (and any `SCREENS_*` you set).
+8. Owner: delete the reviewer GitHub App, after uninstalling it from the
+   repository and the reviewer-rules repository. Settings, Developer
+   settings, GitHub Apps.
+9. Owner: delete the private reviewer-rules repository, or keep it for
+   its rules. `gh repo delete <owner>/<kit-repo>` can't be undone and
+   needs the `delete_repo` scope.
+10. Owner, optional: the labels `needs-owner`, `guard-breach`,
+    `daily-sweep` and `waiting-on-owner` stay behind, with their issues.
+    `gh label delete <name>`.
+
+Check it with `npx github:pyfork/doorman-loop audit`: it should now report the
+guards as missing.
+
 ## Run the tests
 
 ```sh

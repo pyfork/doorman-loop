@@ -6,6 +6,16 @@ Changes from here on include ideas borrowed from
 [mattpocock/skills](https://github.com/mattpocock/skills). The tag `v0.1.0`
 marks doorman-loop's own design before them.
 
+### Docs: use one guard, and remove it
+
+README gains "Use one guard, or all of them": a table of what each guard
+needs, what it stops alone, and what it leaves open, marking GitHub
+blocking against local warnings that can be skipped; the smallest set that
+holds without the reviewer app (ruleset, `CODEOWNERS`, risk map); and a
+line that `DATA`, `ACCESS` and `SHARED` are labels the guards treat alike.
+It also gains "Remove it": the install in reverse, in an order that keeps
+`main` mergeable, with who does each step. No code changed.
+
 ### Feat: a read-only audit, `npx github:pyfork/doorman-loop audit`
 
 `verify-install.sh --audit` runs the same checks on a repository that may
