@@ -162,13 +162,24 @@ the workflows gone nothing posts them. So the ruleset goes first.
    `slice-review` and `test-lock` and keep the pull-request rule. Settings,
    Rules, Rulesets. (`gh ruleset list` shows the ruleset's id and name.)
    Rulesets are changed by a repository admin, so the agent login can't.
-2. The agent opens a PR that deletes what step 1 of the install copied:
-   `.github/workflows/`, `.github/scripts/`, `.github/CODEOWNERS`,
-   `.github/guard-data/`, `.claude/hooks/block-merge.sh` and
-   `.claude/settings.json` (only its hook entry, if the file was yours).
-   The hook refuses the agent's own `rm` of its hook and settings, so the
-   owner deletes those two. Keep your own `plans/` and `acceptance/`. The
-   owner approves and merges.
+2. The agent opens a PR that deletes only what the install copied. Your
+   own workflows and scripts stay. From a clone of this repository, in
+   your project's root:
+   `git rm --ignore-unmatch -- $(git -C <clone>/guards/templates ls-files .github/workflows .github/scripts)`.
+   That lists the files in the two template folders, so a file of the same
+   name that you had before is removed too (restore it from history). Also
+   delete `.claude/hooks/block-merge.sh`, and the guard files in
+   `.github/guard-data/`: `risk-map.txt`, `runtime.txt`,
+   `expected-protection.json`, `locks/` and `retro-log.md`. Keep
+   `project-rules.md` and your own `plans/` and `acceptance/`. In
+   `.github/CODEOWNERS`, remove the lines the install added: `* @<owner>`,
+   or the map's lines plus `/.github/guard-data/locks/` and
+   `/.github/guard-data/retro-log.md`. Delete the file if nothing of yours
+   is left. In `.claude/settings.json`, remove the `block-merge.sh` hook
+   and the `gh pr merge * --auto --squash` permission; delete the file if
+   nothing of yours is left. The hook refuses the agent's own `rm` of its
+   hook and settings, so the owner removes those. The owner approves and
+   merges.
 3. Owner: on every clone, `rm .git/hooks/pre-push` (and
    `.git/info/private-strings`, if you made it for this). On each device
    with the device hook, delete its entry in `~/.claude/settings.json` and
@@ -177,13 +188,15 @@ the workflows gone nothing posts them. So the ruleset goes first.
    protection.
 5. Owner, if you changed them for this: `gh repo edit <owner>/<name>
    --enable-auto-merge=false`, and turn the other merge methods back on
-   (`--enable-merge-commit`, `--enable-rebase-merge`, and for squash
-   `--squash-merge-commit-message default`). Also the Actions policy for
+   (`--enable-merge-commit`, `--enable-rebase-merge`). To restore the
+   squash message: `gh repo edit <owner>/<name> --enable-squash-merge
+   --squash-merge-commit-message default` (the message flag works only
+   with `--enable-squash-merge`). Also the Actions policy for
    `pull_request_target`: Settings, Actions, Policies.
 6. Owner: empty the `reviewer` environment, then delete it (Settings,
-   Environments). `gh secret delete REVIEWER_APP_PRIVATE_KEY --env reviewer`
+   Environments). `gh secret delete REVIEWER_APP_PRIVATE_KEY --env reviewer -R <owner>/<name>`
    and the same for `CLAUDE_CODE_OAUTH_TOKEN`; `gh variable delete
-   REVIEWER_APP_CLIENT_ID --env reviewer`.
+   REVIEWER_APP_CLIENT_ID --env reviewer -R <owner>/<name>`.
 7. Owner: delete the repository variables, with `gh variable delete
    <name> -R <owner>/<name>`, for `GUARD_OWNER_LOGIN`, `GUARD_AGENT_LOGIN`,
    `REVIEWER_APP_ID`, `GUARD_TEST_COMMAND`, `GUARD_KIT_OWNER` and
@@ -196,7 +209,7 @@ the workflows gone nothing posts them. So the ruleset goes first.
    needs the `delete_repo` scope.
 10. Owner, optional: the labels `needs-owner`, `guard-breach`,
     `daily-sweep` and `waiting-on-owner` stay behind, with their issues.
-    `gh label delete <name>`.
+    `gh label delete <name> --yes -R <owner>/<name>`.
 
 Check it with `npx github:pyfork/doorman-loop audit`: it should now report the
 guards as missing.
