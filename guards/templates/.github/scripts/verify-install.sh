@@ -40,7 +40,9 @@ if [ -n "$audit" ]; then
   echo "Audit of $([ -n "$norepo" ] && echo '(no GitHub repository found)' || echo "$repo") (read-only: nothing is written anywhere)"
   exec 2>/dev/null  # jq noise on settings that are absent; findings carry the reasons
 fi
-# audit: a failed GitHub read (not a plain 404) turns every line until the next read into UNKNOWN
+# audit: a failed GitHub read turns every later line of its section into UNKNOWN (a
+# later good read never clears it). A 404 on a setting is a plain "absent", but only
+# after the probe below proved the repository itself is visible.
 take_err() { reason=""; [ -s "$errf" ] && reason="$(sed -n 1p "$errf")"; [ -n "$reason" ]; }
 # audit: a run of findings that share a gap prints it once, under the first
 lastgap=""
@@ -50,10 +52,11 @@ ok()  { if [ -n "$audit" ] && take_err; then unk "$1"; else echo "OK       $1"; 
 bad() { if [ -n "$audit" ] && take_err; then unk "$1"; else echo "PROBLEM  $1"; gap; problems=$((problems + 1)); fi; }
 ghapi() {
   if [ -z "$audit" ]; then gh api "$@" 2>/dev/null; return; fi
-  if [ -n "$norepo" ]; then echo "no GitHub repository: run inside a clone with a github.com origin, or set GH_REPO" > "$errf"; return 1; fi
-  : > "$errf"; local out rc; out="$(gh api "$@" 2>"$errf.t")"; rc=$?
-  if [ "$rc" -ne 0 ] && ! grep -q 'HTTP 404' "$errf.t"; then
+  if [ -n "$repo_err" ]; then [ -s "$errf" ] || echo "$repo_err" > "$errf"; return 1; fi
+  local out rc; out="$(gh api "$@" 2>"$errf.t")"; rc=$?
+  if [ "$rc" -ne 0 ] && { [ -n "$probing" ] || ! grep -q 'HTTP 404' "$errf.t"; } && [ ! -s "$errf" ]; then
     case "$(cat "$errf.t")" in
+      *"HTTP 404"*) echo "repository not found, or this login can't see it" ;;
       *"command not found"*) echo "gh is not installed" ;;
       *"gh auth login"*|*"HTTP 401"*) echo "no gh login" ;;
       *"HTTP 403"*) echo "the gh login can't read this" ;;
@@ -64,6 +67,13 @@ ghapi() {
   printf '%s' "$out"; return "$rc"
 }
 api() { ghapi "repos/$repo/$1"; }
+# audit: read the repository once; if that fails for any reason, every GitHub line is UNKNOWN
+repo_err=""; probing=""
+if [ -n "$audit" ]; then
+  if [ -n "$norepo" ]; then repo_err="no GitHub repository: run inside a clone with a github.com origin, or set GH_REPO"
+  else probing=1; ghapi "repos/$repo" > /dev/null; probing=""; repo_err="$(sed -n 1p "$errf")"; fi
+  : > "$errf"
+fi
 repo_var() { api "actions/variables/$1" | jq -r '.value // empty'; }
 # the text of a file on main (audit: in the checkout); fails if absent
 main_file() {
@@ -217,7 +227,8 @@ runtime)
 risk-map)
   map="$(mktemp)"
   if ! main_file .github/guard-data/risk-map.txt > "$map" 2>/dev/null || [ ! -s "$map" ]; then
-    if [ -n "$audit" ]; then reason="no risk map found; fine as a start once the guards are installed"; unk "risk map: none $at"
+    # audit: no map is a state we saw, and a safe one (with no map every PR waits for the owner once the guards are installed): OK
+    if [ -n "$audit" ]; then why=""; ok "risk map: none $at. With no map, every PR waits for the owner once the guards are installed"
     else ok "risk map: none on main, so every slice is risky and has its own plan PR"; fi
   else
     n=0; lines=0; badmap=0
