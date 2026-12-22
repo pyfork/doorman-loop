@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fix: the audit no longer says OK for a setting it could not read
+
+`audit` reads the repository once before anything else. If that fails, every
+GitHub line says UNKNOWN with the reason, instead of PROBLEM. A failed read
+now marks the rest of its section UNKNOWN; before, a later good read cleared
+it, so a half-read ruleset list could show the bypass check as OK. A missing
+risk map reads OK: with no map, every PR waits for the owner.
+
 ### Feat: ten more benchmark cases
 
 `BENCHMARK.md` gains cases for re-sealed lock lines, a locked data file, plans

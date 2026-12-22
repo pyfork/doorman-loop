@@ -28,8 +28,36 @@ r="$work/a2"; git init -q "$r"
 ( cd "$r" && PATH="$work/bin:$PATH" bash "$script" --audit > "$work/out" 2>&1; echo "exit $?" >> "$work/out"; find . -path ./.git -prune -o -type f -print > "$work/files" )
 check "A2 bare repo: exit 0" 'grep -qx "exit 0" "$work/out"'
 check "A2 bare repo: gaps listed with what they allow" 'grep -q "^PROBLEM  no .github/CODEOWNERS" "$work/out" && grep -q "Gap: an agent could" "$work/out"'
-check "A2 bare repo: no OK for anything" '! grep -q "^OK" "$work/out"'
+check "A2 bare repo: no OK but the risk map (no map is seen, and fine)" '! grep "^OK" "$work/out" | grep -qv "risk map: none in this checkout"'
+check "A2 bare repo: no-map line is OK, not UNKNOWN" '! grep -q "^UNKNOWN  risk map" "$work/out"'
 check "A2 bare repo: nothing written" '[ ! -s "$work/files" ]'
+
+# A4: a repository the login can't see answers 404 to everything: every GitHub
+# line is UNKNOWN (not found, or no access), none PROBLEM and none OK
+printf '#!/usr/bin/env bash\necho "gh: Not Found (HTTP 404)" >&2\nexit 1\n' > "$work/bin/gh404"
+mkdir -p "$work/bin404"; cp "$work/bin/gh404" "$work/bin404/gh"; chmod +x "$work/bin404/gh"
+r="$work/a4"; git init -q "$r"; git -C "$r" remote add origin https://github.com/o/typo.git
+( cd "$r" && PATH="$work/bin404:$PATH" bash "$script" --audit > "$work/out" 2>&1; echo "exit $?" >> "$work/out" )
+check "A4 unseen repo: exit 0" 'grep -qx "exit 0" "$work/out"'
+check "A4 unseen repo: GitHub lines UNKNOWN with the reason" '[ "$(grep -c "^UNKNOWN.*repository not found, or this login can.t see it" "$work/out")" -ge 10 ]'
+check "A4 unseen repo: no PROBLEM for a GitHub setting" '! grep -E "^PROBLEM .*(rule|bypass|environment|variable|secret|runs)" "$work/out"'
+
+# A5: one ruleset unreadable, a later one fine: bypass must not read OK
+mkdir -p "$work/bin5"; cat > "$work/bin5/gh" <<'STUB'
+#!/usr/bin/env bash
+case "$2" in
+  repos/o/r) echo '{}' ;;
+  repos/o/r/rulesets) echo '[{"id":1},{"id":2}]' ;;
+  repos/o/r/rulesets/1) echo "gh: Server Error (HTTP 500)" >&2; exit 1 ;;
+  repos/o/r/rulesets/2) echo '{"current_user_can_bypass":"never"}' ;;
+  user) echo me ;;
+  *) echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;;
+esac
+STUB
+chmod +x "$work/bin5/gh"
+r="$work/a5"; git init -q "$r"
+( cd "$r" && GH_REPO=o/r PATH="$work/bin5:$PATH" bash "$script" --audit bypass > "$work/out" 2>&1 )
+check "A5 half-read rulesets: bypass is UNKNOWN, not OK" 'grep -q "^UNKNOWN  bypass" "$work/out" && ! grep -q "^OK" "$work/out"'
 
 # A3: the npx-style entry, through a symlink
 ln -s "$root/bin/doorman-loop.sh" "$work/shim"
